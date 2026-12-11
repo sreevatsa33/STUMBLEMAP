@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   ArrowDownRight,
@@ -17,15 +17,81 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  Waves
+  Waves,
+  Video
 } from "lucide-react";
 
-type View = "dashboard" | "sessions" | "settings";
+type View = "dashboard" | "sessions" | "settings" | "camera";
 
 function App() {
   const [view, setView] = useState<View>("dashboard");
   const [status, setStatus] = useState<StumblemapStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "denied" | "unavailable" | "error">("idle");
+  const [cameraMessage, setCameraMessage] = useState("Your camera is off. It will only activate after you provide consent.");
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (videoRef.current && cameraStream) {
+      videoRef.current.srcObject = cameraStream;
+      void videoRef.current.play().catch(() => {
+        setCameraMessage("The camera is active, but the preview could not start. Check your device permissions.");
+      });
+    }
+  }, [cameraStream]);
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    };
+  }, []);
+
+  async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraState("unavailable");
+      setCameraMessage("Camera access is unavailable in this environment. Open STUMBLEMAP in its Electron desktop window.");
+      return;
+    }
+
+    setCameraState("starting");
+    setCameraMessage("Requesting camera permission...");
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: "user" }
+      });
+
+      streamRef.current = stream;
+      setCameraStream(stream);
+      setCameraState("active");
+      setCameraMessage("Camera preview is active locally. No video is being recorded or transmitted.");
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : "";
+
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        setCameraState("denied");
+        setCameraMessage("Camera permission was denied. You can review camera permissions in your system settings and try again.");
+      } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        setCameraState("unavailable");
+        setCameraMessage("No available camera was found. Connect a camera and try again.");
+      } else {
+        setCameraState("error");
+        setCameraMessage("The camera could not be started. Check that it is connected and not being used by another application.");
+      }
+    }
+  }
+
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    setCameraStream(null);
+    setCameraState("idle");
+    setCameraMessage("Camera stopped. All active camera tracks have been released.");
+  }
 
   useEffect(() => {
     window.stumblemap.getAppStatus()
@@ -37,7 +103,8 @@ function App() {
   const navigation = [
     { id: "dashboard" as const, label: "Overview", icon: LayoutDashboard },
     { id: "sessions" as const, label: "Research sessions", icon: FlaskConical },
-    { id: "settings" as const, label: "Settings", icon: Settings }
+    { id: "settings" as const, label: "Settings", icon: Settings },
+    { id: "camera" as const, label: "Camera readiness", icon: Camera }
   ];
 
   return (
@@ -106,7 +173,7 @@ function App() {
             <ChevronRight size={14} />
             <strong>
               {view === "dashboard" ? "Overview" :
-                view === "sessions" ? "Research sessions" : "Settings"}
+                view === "sessions" ? "Research sessions" : view === "camera" ? "Camera readiness" : "Settings"}
             </strong>
           </div>
           <div className="topbar-right">
@@ -277,6 +344,89 @@ function App() {
               <LockKeyhole size={14} />
               <span>Designed for voluntary, participant-controlled research. No medical or emotional-state claims.</span>
               <span className="bottom-note-version">STUMBLEMAP {status?.appVersion ?? "1.0.0"}</span>
+            </div>
+          </div>
+        )}
+
+        {view === "camera" && (
+          <div className="page secondary-page camera-page">
+            <div className="eyebrow">PARTICIPANT PRIVACY / 02</div>
+            <h1>Camera readiness<span>.</span></h1>
+            <p className="page-description">
+              Camera access is optional and participant-controlled. This step checks camera availability before a research session.
+            </p>
+
+            <div className="camera-consent-panel">
+              <div className="camera-panel-heading">
+                <div className="camera-panel-icon"><Video size={21} /></div>
+                <div>
+                  <div className="eyebrow">VOLUNTARY CAMERA ACCESS</div>
+                  <h2>You're in control.</h2>
+                </div>
+                <span className={`camera-state-pill camera-state-${cameraState}`}>
+                  <span />
+                  {cameraState === "active" ? "CAMERA ACTIVE" : cameraState === "starting" ? "STARTING" : cameraState === "denied" ? "PERMISSION DENIED" : cameraState === "unavailable" ? "UNAVAILABLE" : cameraState === "error" ? "ERROR" : "CAMERA OFF"}
+                </span>
+              </div>
+
+              <div className="camera-preview">
+                {cameraStream ? (
+                  <video ref={videoRef} autoPlay playsInline muted />
+                ) : (
+                  <div className="camera-preview-placeholder">
+                    <div className="camera-preview-icon"><Camera size={32} /></div>
+                    <strong>Camera preview is inactive</strong>
+                    <span>No camera is accessed until you explicitly consent.</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="camera-message">
+                <ShieldCheck size={17} />
+                <span>{cameraMessage}</span>
+              </div>
+
+              <div className="camera-consent-details">
+                <div>
+                  <strong>What happens when you consent?</strong>
+                  <p>STUMBLEMAP requests access to your camera and displays a temporary local preview.</p>
+                </div>
+                <ul>
+                  <li>Camera remains off until you press the consent button.</li>
+                  <li>No video or audio recording takes place.</li>
+                  <li>No video is saved, uploaded, or transmitted.</li>
+                  <li>You can stop camera access at any time.</li>
+                </ul>
+              </div>
+
+              <div className="camera-actions">
+                <button
+                  className="camera-consent-button"
+                  onClick={startCamera}
+                  disabled={cameraState === "starting" || cameraState === "active"}
+                >
+                  <Camera size={17} />
+                  {cameraState === "starting" ? "Requesting permission..." : cameraState === "active" ? "Camera is active" : "I consent — enable camera"}
+                </button>
+                {cameraState === "active" && (
+                  <button className="camera-stop-button" onClick={stopCamera}>
+                    Stop camera
+                  </button>
+                )}
+                {(cameraState === "denied" || cameraState === "unavailable" || cameraState === "error") && (
+                  <button className="camera-stop-button" onClick={() => {
+                    setCameraState("idle");
+                    setCameraMessage("You can try requesting camera access again.");
+                  }}>
+                    Try again
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="camera-privacy-note">
+              <LockKeyhole size={15} />
+              <span>Camera readiness only. This milestone does not perform facial analysis, emotion recognition, or physiological measurement.</span>
             </div>
           </div>
         )}

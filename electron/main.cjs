@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("path");
 const dotenv = require("dotenv");
 
@@ -47,7 +47,32 @@ function createWindow() {
   });
 }
 
+function configureMediaPermissions() {
+  session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+    if (permission !== "media" || !webContents) return false;
+
+    if (app.isPackaged) {
+      return webContents.getURL().startsWith("file://");
+    }
+
+    return requestingOrigin === "http://127.0.0.1:5173" &&
+      webContents.getURL().startsWith("http://127.0.0.1:5173");
+  });
+
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const videoRequested = Array.isArray(details?.mediaTypes) &&
+      details.mediaTypes.includes("video");
+
+    const allowedOrigin = app.isPackaged
+      ? webContents?.getURL().startsWith("file://")
+      : webContents?.getURL().startsWith("http://127.0.0.1:5173");
+
+    callback(Boolean(permission === "media" && videoRequested && allowedOrigin));
+  });
+}
+
 app.whenReady().then(() => {
+  configureMediaPermissions();
   createWindow();
 
   app.on("activate", () => {
