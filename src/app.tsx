@@ -1,3 +1,4 @@
+import { SmartSpectraPanel } from "./SmartSpectraPanel";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -312,11 +313,22 @@ function App() {
                     </div>
                     <ArrowUpRight size={15} />
                   </div>
-                  <div className="setup-item">
+                  <div
+                    className="setup-item"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setView("camera")}
+                    onKeyDown={event => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setView("camera");
+                      }
+                    }}
+                  >
                     <div className="setup-number">02</div>
                     <div>
                       <strong>Connect SmartSpectra</strong>
-                      <span>Configure real-time signal access</span>
+                      <span>Open camera consent and live signal setup</span>
                     </div>
                     <ArrowDownRight size={15} />
                   </div>
@@ -353,7 +365,7 @@ function App() {
             <div className="eyebrow">PARTICIPANT PRIVACY / 02</div>
             <h1>Camera readiness<span>.</span></h1>
             <p className="page-description">
-              Camera access is optional and participant-controlled. This step checks camera availability before a research session.
+              Camera access is optional and participant-controlled. SmartSpectra processing sends camera frames to Presage for physiological signal processing. STUMBLEMAP does not record or save video.
             </p>
 
             <div className="camera-consent-panel">
@@ -389,12 +401,12 @@ function App() {
               <div className="camera-consent-details">
                 <div>
                   <strong>What happens when you consent?</strong>
-                  <p>STUMBLEMAP requests access to your camera and displays a temporary local preview.</p>
+                  <p>STUMBLEMAP requests camera access and displays a temporary preview. If you proceed with SmartSpectra processing, camera frames are transmitted to Presage for signal processing.</p>
                 </div>
                 <ul>
                   <li>Camera remains off until you press the consent button.</li>
-                  <li>No video or audio recording takes place.</li>
-                  <li>No video is saved, uploaded, or transmitted.</li>
+                  <li>STUMBLEMAP does not record or save video or audio.</li>
+                  <li>Camera frames are sent to Presage only when SmartSpectra processing is started.</li>
                   <li>You can stop camera access at any time.</li>
                 </ul>
               </div>
@@ -424,9 +436,15 @@ function App() {
               </div>
             </div>
 
+            <SmartSpectraPanel
+              stream={cameraStream}
+              apiKeyConfigured={Boolean(status?.apiKeyConfigured)}
+              visible={view === "camera"}
+            />
+
             <div className="camera-privacy-note">
               <LockKeyhole size={15} />
-              <span>Camera readiness only. This milestone does not perform facial analysis, emotion recognition, or physiological measurement.</span>
+              <span>SmartSpectra uses camera frames to produce research measurements. No medical diagnosis or emotional-state assessment is performed.</span>
             </div>
           </div>
         )}

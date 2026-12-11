@@ -1,9 +1,26 @@
-
 const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("path");
 const dotenv = require("dotenv");
 
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+
+const sdkRoot = path.dirname(require.resolve("@smartspectra/node-sdk/package.json"));
+const sdkCore = require(path.join(sdkRoot, "js/smartspectra.js"));
+const OriginalSmartSpectraSDK = sdkCore.SmartSpectraSDK;
+
+sdkCore.SmartSpectraSDK = class SecureSmartSpectraSDK extends OriginalSmartSpectraSDK {
+  constructor(options = {}) {
+    super({
+      ...options,
+      apiKey: process.env.SMARTSPECTRA_API_KEY || "",
+      requestedMetrics: [0, 1, 2, 15, 16, 17],
+      enableAccumulatedOutput: false,
+      enableTelemetry: false
+    });
+  }
+};
+
+const { bindSmartSpectraIpc } = require("@smartspectra/node-sdk/main");
 
 let mainWindow;
 
@@ -29,6 +46,8 @@ function createWindow() {
       sandbox: true
     }
   });
+
+  bindSmartSpectraIpc(mainWindow);
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
 
