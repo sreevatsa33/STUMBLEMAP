@@ -1,4 +1,5 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
+import { DreamGarden } from "./DreamGarden";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -22,7 +23,7 @@ import {
   Video
 } from "lucide-react";
 
-type View = "dashboard" | "sessions" | "settings" | "camera";
+type View = "dashboard" | "sessions" | "settings" | "camera" | "dream-garden";
 
 function App() {
   const [view, setView] = useState<View>("dashboard");
@@ -53,7 +54,7 @@ function App() {
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraState("unavailable");
-      setCameraMessage("Camera access is unavailable in this environment. Open STUMBLEMAP in its Electron desktop window.");
+      setCameraMessage("Camera access is unavailable in this environment. Open STATE//PLAY in its Electron desktop window.");
       return;
     }
 
@@ -103,6 +104,7 @@ function App() {
 
   const navigation = [
     { id: "dashboard" as const, label: "Overview", icon: LayoutDashboard },
+    { id: "dream-garden" as const, label: "Dream Garden", icon: Sparkles },
     { id: "sessions" as const, label: "Research sessions", icon: FlaskConical },
     { id: "settings" as const, label: "Settings", icon: Settings },
     { id: "camera" as const, label: "Camera readiness", icon: Camera }
@@ -116,8 +118,8 @@ function App() {
             <Activity size={21} strokeWidth={2.2} />
           </div>
           <div>
-            <div className="brand-name">STUMBLEMAP</div>
-            <div className="brand-subtitle">HUMAN SIGNAL RESEARCH</div>
+            <div className="brand-name">STATE//PLAY</div>
+            <div className="brand-subtitle">PLAY / FEEL / RETURN</div>
           </div>
         </div>
 
@@ -182,11 +184,13 @@ function App() {
               <span className="environment-dot" />
               LOCAL ENVIRONMENT
             </div>
-            <button className="icon-button help-button" title="About STUMBLEMAP">
+            <button className="icon-button help-button" title="About STATE//PLAY">
               <CircleHelp size={18} />
             </button>
           </div>
         </header>
+
+        {view === "dream-garden" && <DreamGarden />}
 
         {view === "dashboard" && (
           <div className="page">
@@ -355,7 +359,7 @@ function App() {
             <div className="bottom-note">
               <LockKeyhole size={14} />
               <span>Designed for voluntary, participant-controlled research. No medical or emotional-state claims.</span>
-              <span className="bottom-note-version">STUMBLEMAP {status?.appVersion ?? "1.0.0"}</span>
+              <span className="bottom-note-version">STATE//PLAY {status?.appVersion ?? "1.0.0"}</span>
             </div>
           </div>
         )}
@@ -365,7 +369,7 @@ function App() {
             <div className="eyebrow">PARTICIPANT PRIVACY / 02</div>
             <h1>Camera readiness<span>.</span></h1>
             <p className="page-description">
-              Camera access is optional and participant-controlled. SmartSpectra processing sends camera frames to Presage for physiological signal processing. STUMBLEMAP does not record or save video.
+              Camera access is optional and participant-controlled. SmartSpectra processing sends camera frames to Presage for physiological signal processing. STATE//PLAY does not record or save video.
             </p>
 
             <div className="camera-consent-panel">
@@ -401,11 +405,11 @@ function App() {
               <div className="camera-consent-details">
                 <div>
                   <strong>What happens when you consent?</strong>
-                  <p>STUMBLEMAP requests camera access and displays a temporary preview. If you proceed with SmartSpectra processing, camera frames are transmitted to Presage for signal processing.</p>
+                  <p>STATE//PLAY requests camera access and displays a temporary preview. If you proceed with SmartSpectra processing, camera frames are transmitted to Presage for signal processing.</p>
                 </div>
                 <ul>
                   <li>Camera remains off until you press the consent button.</li>
-                  <li>STUMBLEMAP does not record or save video or audio.</li>
+                  <li>STATE//PLAY does not record or save video or audio.</li>
                   <li>Camera frames are sent to Presage only when SmartSpectra processing is started.</li>
                   <li>You can stop camera access at any time.</li>
                 </ul>
