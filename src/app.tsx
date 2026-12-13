@@ -1,31 +1,26 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
-
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   Camera,
   ChevronRight,
-  CircleHelp,
   Clock3,
-  Database,
-  Fingerprint,
-  FlaskConical,
-  LayoutDashboard,
+  Compass,
   LockKeyhole,
-  Radio,
+  MoonStar,
   Settings,
   ShieldCheck,
   Sparkles,
+  Target,
   Waves,
-  Video
+  Zap
 } from "lucide-react";
 
-type View = "dashboard" | "sessions" | "settings" | "camera";
+type View = "home" | "sessions" | "settings" | "camera";
 
 function App() {
-  const [view, setView] = useState<View>("dashboard");
+  const [view, setView] = useState<View>("home");
   const [status, setStatus] = useState<StumblemapStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "denied" | "unavailable" | "error">("idle");
@@ -50,10 +45,17 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    window.stumblemap.getAppStatus()
+      .then(setStatus)
+      .catch(() => setStatus(null))
+      .finally(() => setLoading(false));
+  }, []);
+
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraState("unavailable");
-      setCameraMessage("Camera access is unavailable in this environment. Open STUMBLEMAP in its Electron desktop window.");
+      setCameraMessage("Camera access is unavailable in this environment. Open STATE//PLAY in its Electron desktop window.");
       return;
     }
 
@@ -75,7 +77,7 @@ function App() {
 
       if (name === "NotAllowedError" || name === "SecurityError") {
         setCameraState("denied");
-        setCameraMessage("Camera permission was denied. You can review camera permissions in your system settings and try again.");
+        setCameraMessage("Camera permission was denied. Review camera permissions in your system settings and try again.");
       } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
         setCameraState("unavailable");
         setCameraMessage("No available camera was found. Connect a camera and try again.");
@@ -94,283 +96,219 @@ function App() {
     setCameraMessage("Camera stopped. All active camera tracks have been released.");
   }
 
-  useEffect(() => {
-    window.stumblemap.getAppStatus()
-      .then(setStatus)
-      .catch(() => setStatus(null))
-      .finally(() => setLoading(false));
-  }, []);
-
   const navigation = [
-    { id: "dashboard" as const, label: "Overview", icon: LayoutDashboard },
-    { id: "sessions" as const, label: "Research sessions", icon: FlaskConical },
-    { id: "settings" as const, label: "Settings", icon: Settings },
-    { id: "camera" as const, label: "Camera readiness", icon: Camera }
+    { id: "home" as const, label: "Discover", icon: Compass },
+    { id: "sessions" as const, label: "Your journey", icon: Clock3 },
+    { id: "camera" as const, label: "SmartSpectra", icon: Waves },
+    { id: "settings" as const, label: "Settings", icon: Settings }
+  ];
+
+  const experiences = [
+    {
+      number: "01",
+      name: "UNWIND",
+      subtitle: "Find your quiet place.",
+      description: "Wander through a living dreamscape of luminous gardens, gentle discoveries and breathing interactions.",
+      mood: "A world to get lost in",
+      icon: Sparkles,
+      className: "unwind",
+      status: "FIRST WORLD"
+    },
+    {
+      number: "02",
+      name: "FOCUS",
+      subtitle: "Find your flow.",
+      description: "Enter a space of thoughtful challenges, quiet momentum and uninterrupted exploration.",
+      mood: "A space for clarity",
+      icon: Target,
+      className: "focus",
+      status: "COMING SOON"
+    },
+    {
+      number: "03",
+      name: "ENERGISE",
+      subtitle: "Move with purpose.",
+      description: "Explore movement-led activities and small physical challenges that get you moving.",
+      mood: "A spark of momentum",
+      icon: Zap,
+      className: "energise",
+      status: "COMING SOON"
+    },
+    {
+      number: "04",
+      name: "SLEEP",
+      subtitle: "Let the day drift away.",
+      description: "Follow soft light, quiet interactions and atmospheric journeys designed for winding down.",
+      mood: "A gentler ending",
+      icon: MoonStar,
+      className: "sleep",
+      status: "COMING SOON"
+    }
   ];
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">
-            <Activity size={21} strokeWidth={2.2} />
-          </div>
-          <div>
-            <div className="brand-name">STUMBLEMAP</div>
-            <div className="brand-subtitle">HUMAN SIGNAL RESEARCH</div>
-          </div>
-        </div>
+    <div className="state-shell">
+      <aside className="state-sidebar">
+        <button className="state-brand" onClick={() => setView("home")}>
+          <span className="state-brand-symbol"><Activity size={21} /></span>
+          <span className="state-brand-copy">
+            <strong>STATE<span>//</span>PLAY</strong>
+            <small>YOUR PERSONAL WORLD</small>
+          </span>
+        </button>
 
-        <div className="workspace-label">WORKSPACE</div>
-
-        <nav className="navigation">
+        <div className="state-nav-label">YOUR SPACE</div>
+        <nav className="state-navigation">
           {navigation.map(item => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
-                className={`nav-item ${view === item.id ? "active" : ""}`}
+                className={`state-nav-item ${view === item.id ? "active" : ""}`}
                 onClick={() => setView(item.id)}
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
-                {view === item.id && <div className="nav-indicator" />}
+                {view === item.id && <span className="state-nav-active" />}
               </button>
             );
           })}
         </nav>
 
-        <div className="sidebar-spacer" />
-
-        <div className="sidebar-card">
-          <div className="sidebar-card-icon">
-            <ShieldCheck size={17} />
+        <div className="state-sidebar-bottom">
+          <div className="state-privacy-card">
+            <ShieldCheck size={19} />
+            <strong>Your space. Your choice.</strong>
+            <p>Measurements are voluntary. Your camera stays off until you choose otherwise.</p>
+            <button onClick={() => setView("settings")}>Privacy and settings <ArrowUpRight size={14} /></button>
           </div>
-          <div className="sidebar-card-title">Privacy first</div>
-          <div className="sidebar-card-description">
-            Participant-controlled research. Local-first data handling.
+          <div className="state-version">
+            <span className="state-live-dot" />
+            <span>LOCAL EXPERIENCE</span>
+            <span>v{status?.appVersion ?? "1.0.0"}</span>
           </div>
-          <button className="sidebar-card-link" onClick={() => setView("settings")}>
-            Privacy settings <ChevronRight size={14} />
-          </button>
-        </div>
-
-        <div className="sidebar-footer">
-          <div className="avatar">S</div>
-          <div className="profile-text">
-            <div className="profile-name">Research workspace</div>
-            <div className="profile-role">LOCAL ENVIRONMENT</div>
-          </div>
-          <button className="icon-button" onClick={() => setView("settings")}>
-            <Settings size={17} />
-          </button>
         </div>
       </aside>
 
-      <main className="main-content">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span>
+      <main className="state-main">
+        <header className="state-topbar">
+          <div className="state-breadcrumb">
+            <span>STATE//PLAY</span>
             <ChevronRight size={14} />
-            <strong>
-              {view === "dashboard" ? "Overview" :
-                view === "sessions" ? "Research sessions" : view === "camera" ? "Camera readiness" : "Settings"}
-            </strong>
+            <strong>{navigation.find(item => item.id === view)?.label}</strong>
           </div>
-          <div className="topbar-right">
-            <div className="environment-pill">
-              <span className="environment-dot" />
-              LOCAL ENVIRONMENT
-            </div>
-            <button className="icon-button help-button" title="About STUMBLEMAP">
-              <CircleHelp size={18} />
+          <div className="state-topbar-right">
+            <span className="state-presence"><i /> YOUR WORLD IS READY</span>
+            <button className="state-icon-button" onClick={() => setView("settings")} aria-label="Settings">
+              <Settings size={18} />
             </button>
           </div>
         </header>
 
-        {view === "dashboard" && (
-          <div className="page">
-            <div className="page-heading">
+        {view === "home" && (
+          <div className="state-home">
+            <section className="state-welcome">
+              <div className="state-welcome-copy">
+                <div className="state-eyebrow"><span /> A WORLD OF YOUR OWN</div>
+                <h1>Play your way<br />into a <em>different state.</em></h1>
+                <p>Four experiences. One evolving world. Find the space that feels right for this moment.</p>
+                <button className="state-primary-button" onClick={() => setView("camera")}>
+                  Connect your signals <ArrowUpRight size={17} />
+                </button>
+              </div>
+              <div className="state-orbit-art" aria-hidden="true">
+                <div className="state-orbit state-orbit-one" />
+                <div className="state-orbit state-orbit-two" />
+                <div className="state-orbit state-orbit-three" />
+                <div className="state-orbit-core"><Sparkles size={34} /></div>
+                <span className="state-orbit-star star-one">✦</span>
+                <span className="state-orbit-star star-two">✧</span>
+                <span className="state-orbit-star star-three">·</span>
+              </div>
+              <div className="state-welcome-index">A NEW KIND OF WELLNESS EXPERIENCE <span>— 001</span></div>
+            </section>
+
+            <section className="state-experiences">
+              <div className="state-section-heading">
+                <div>
+                  <div className="state-eyebrow">CHOOSE YOUR EXPERIENCE</div>
+                  <h2>Where do you want to go?</h2>
+                </div>
+                <span>FOUR PATHS · ONE WORLD</span>
+              </div>
+
+              <article className="state-featured-experience">
+                <div className="state-featured-art">
+                  <div className="state-featured-glow" />
+                  <div className="state-featured-moon" />
+                  <div className="state-featured-horizon" />
+                  <div className="state-featured-plant plant-one" />
+                  <div className="state-featured-plant plant-two" />
+                  <div className="state-featured-plant plant-three" />
+                  <span className="state-featured-art-label">THE FIRST WORLD</span>
+                </div>
+                <div className="state-featured-copy">
+                  <div className="state-experience-overline"><span>01</span> FEATURED EXPERIENCE</div>
+                  <h3>UNWIND</h3>
+                  <h4>Enter the Dream Garden.</h4>
+                  <p>A living, endless garden filled with glowing discoveries, gentle movement and room to breathe.</p>
+                  <div className="state-featured-bottom">
+                    <span><Sparkles size={14} /> A WORLD TO GET LOST IN</span>
+                    <span className="state-development-tag">WORLD IN DEVELOPMENT</span>
+                  </div>
+                </div>
+              </article>
+
+              <div className="state-experience-grid">
+                {experiences.slice(1).map(experience => {
+                  const Icon = experience.icon;
+                  return (
+                    <article className={`state-experience-card ${experience.className}`} key={experience.name}>
+                      <div className="state-card-top">
+                        <span>{experience.number} / EXPERIENCE</span>
+                        <Icon size={20} />
+                      </div>
+                      <div className="state-card-art">
+                        <div className="state-card-art-shape" />
+                        <div className="state-card-art-orbit" />
+                      </div>
+                      <div className="state-card-copy">
+                        <h3>{experience.name}</h3>
+                        <h4>{experience.subtitle}</h4>
+                        <p>{experience.description}</p>
+                      </div>
+                      <div className="state-card-bottom">
+                        <span>{experience.mood}</span>
+                        <span className="state-coming-tag">{experience.status}</span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="state-world-note">
+              <div className="state-world-note-icon"><Compass size={19} /></div>
               <div>
-                <div className="eyebrow">RESEARCH WORKSPACE / 01</div>
-                <h1>Understand the moments<br />users <span>stumble.</span></h1>
-                <p className="page-description">
-                  Investigate interface friction by bringing human interaction
-                  events and voluntary physiological signals into one research timeline.
-                </p>
+                <strong>One world. Many ways to experience it.</strong>
+                <p>Your journey connects every experience through shared progress and a world that grows with you.</p>
               </div>
-              <div className="heading-decoration">
-                <div className="decoration-ring ring-one" />
-                <div className="decoration-ring ring-two" />
-                <Activity size={35} />
-              </div>
-            </div>
-
-            <div className="status-banner">
-              <div className="status-icon">
-                <Radio size={19} />
-              </div>
-              <div className="status-copy">
-                <strong>Research system initialized</strong>
-                <span>
-                  {loading ? "Checking local configuration..." :
-                    status?.apiKeyConfigured
-                      ? "SmartSpectra credentials detected. Live measurement integration is the next milestone."
-                      : "SmartSpectra credentials not detected. Check your local environment configuration."}
-                </span>
-              </div>
-              <div className="status-tag">
-                <span className="status-dot" />
-                {loading ? "CHECKING" : "FOUNDATION"}
-              </div>
-            </div>
-
-            <div className="section-heading">
-              <div>
-                <div className="eyebrow">YOUR WORKSPACE</div>
-                <h2>Research at a glance</h2>
-              </div>
-              <span className="section-meta">LIVE DATA NOT YET CONNECTED</span>
-            </div>
-
-            <div className="metric-grid">
-              <div className="metric-card">
-                <div className="metric-top">
-                  <span>Research sessions</span>
-                  <div className="metric-icon purple"><FlaskConical size={18} /></div>
-                </div>
-                <div className="metric-value">00</div>
-                <div className="metric-foot">No sessions recorded yet</div>
-              </div>
-              <div className="metric-card">
-                <div className="metric-top">
-                  <span>Signal streams</span>
-                  <div className="metric-icon cyan"><Waves size={18} /></div>
-                </div>
-                <div className="metric-value">00</div>
-                <div className="metric-foot">Awaiting SDK integration</div>
-              </div>
-              <div className="metric-card">
-                <div className="metric-top">
-                  <span>Interaction events</span>
-                  <div className="metric-icon orange"><Fingerprint size={18} /></div>
-                </div>
-                <div className="metric-value">00</div>
-                <div className="metric-foot">Recorder not yet configured</div>
-              </div>
-              <div className="metric-card">
-                <div className="metric-top">
-                  <span>Research insights</span>
-                  <div className="metric-icon green"><Sparkles size={18} /></div>
-                </div>
-                <div className="metric-value">00</div>
-                <div className="metric-foot">No observations generated</div>
-              </div>
-            </div>
-
-            <div className="content-grid">
-              <section className="panel timeline-panel">
-                <div className="panel-heading">
-                  <div>
-                    <div className="eyebrow">SIGNAL EXPLORER</div>
-                    <h3>Research timeline</h3>
-                  </div>
-                  <div className="not-connected"><span /> NOT CONNECTED</div>
-                </div>
-                <div className="empty-chart">
-                  <div className="chart-decoration">
-                    <div className="chart-circle"><Activity size={27} /></div>
-                    <div className="chart-orbit orbit-a" />
-                    <div className="chart-orbit orbit-b" />
-                  </div>
-                  <strong>Your research timeline starts here</strong>
-                  <span>
-                    Live physiological measurements and interaction events
-                    will appear together once a session is running.
-                  </span>
-                  <div className="chart-legend">
-                    <span><i className="legend-pulse" /> Pulse</span>
-                    <span><i className="legend-breath" /> Breathing</span>
-                    <span><i className="legend-event" /> Interaction events</span>
-                  </div>
-                </div>
-              </section>
-
-              <section className="panel setup-panel">
-                <div className="panel-heading">
-                  <div>
-                    <div className="eyebrow">GET STARTED</div>
-                    <h3>Build your first study</h3>
-                  </div>
-                  <div className="setup-count">01 / 04</div>
-                </div>
-                <div className="setup-list">
-                  <div className="setup-item completed">
-                    <div className="setup-check"><ShieldCheck size={16} /></div>
-                    <div>
-                      <strong>Workspace initialized</strong>
-                      <span>Application foundation created</span>
-                    </div>
-                    <ArrowUpRight size={15} />
-                  </div>
-                  <div
-                    className="setup-item"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setView("camera")}
-                    onKeyDown={event => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setView("camera");
-                      }
-                    }}
-                  >
-                    <div className="setup-number">02</div>
-                    <div>
-                      <strong>Connect SmartSpectra</strong>
-                      <span>Open camera consent and live signal setup</span>
-                    </div>
-                    <ArrowDownRight size={15} />
-                  </div>
-                  <div className="setup-item">
-                    <div className="setup-number">03</div>
-                    <div>
-                      <strong>Configure a test interface</strong>
-                      <span>Define participant tasks and events</span>
-                    </div>
-                    <ArrowDownRight size={15} />
-                  </div>
-                  <div className="setup-item">
-                    <div className="setup-number">04</div>
-                    <div>
-                      <strong>Run your first session</strong>
-                      <span>Explore synchronized observations</span>
-                    </div>
-                    <ArrowDownRight size={15} />
-                  </div>
-                </div>
-              </section>
-            </div>
-
-            <div className="bottom-note">
-              <LockKeyhole size={14} />
-              <span>Designed for voluntary, participant-controlled research. No medical or emotional-state claims.</span>
-              <span className="bottom-note-version">STUMBLEMAP {status?.appVersion ?? "1.0.0"}</span>
-            </div>
+              <span>STATE//PLAY</span>
+            </section>
           </div>
         )}
 
         {view === "camera" && (
-          <div className="page secondary-page camera-page">
-            <div className="eyebrow">PARTICIPANT PRIVACY / 02</div>
-            <h1>Camera readiness<span>.</span></h1>
-            <p className="page-description">
-              Camera access is optional and participant-controlled. SmartSpectra processing sends camera frames to Presage for physiological signal processing. STUMBLEMAP does not record or save video.
+          <div className="state-secondary">
+            <div className="state-eyebrow">YOUR SIGNALS / OPTIONAL CONNECTION</div>
+            <h1>Connect at<br /><em>your own pace.</em></h1>
+            <p className="state-secondary-description">
+              SmartSpectra can provide pulse and breathing measurements to support adaptive experiences. Camera access is optional and always participant-controlled.
             </p>
 
             <div className="camera-consent-panel">
               <div className="camera-panel-heading">
-                <div className="camera-panel-icon"><Video size={21} /></div>
+                <div className="camera-panel-icon"><Camera size={21} /></div>
                 <div>
                   <div className="eyebrow">VOLUNTARY CAMERA ACCESS</div>
                   <h2>You're in control.</h2>
@@ -401,37 +339,27 @@ function App() {
               <div className="camera-consent-details">
                 <div>
                   <strong>What happens when you consent?</strong>
-                  <p>STUMBLEMAP requests camera access and displays a temporary preview. If you proceed with SmartSpectra processing, camera frames are transmitted to Presage for signal processing.</p>
+                  <p>The app requests camera access and displays a temporary preview. If you start SmartSpectra processing, camera frames are transmitted to Presage for physiological signal processing.</p>
                 </div>
                 <ul>
                   <li>Camera remains off until you press the consent button.</li>
-                  <li>STUMBLEMAP does not record or save video or audio.</li>
-                  <li>Camera frames are sent to Presage only when SmartSpectra processing is started.</li>
+                  <li>The app does not record or save video or audio.</li>
+                  <li>Camera frames are sent to Presage only when SmartSpectra processing starts.</li>
                   <li>You can stop camera access at any time.</li>
                 </ul>
               </div>
 
               <div className="camera-actions">
-                <button
-                  className="camera-consent-button"
-                  onClick={startCamera}
-                  disabled={cameraState === "starting" || cameraState === "active"}
-                >
+                <button className="camera-consent-button" onClick={startCamera} disabled={cameraState === "starting" || cameraState === "active"}>
                   <Camera size={17} />
                   {cameraState === "starting" ? "Requesting permission..." : cameraState === "active" ? "Camera is active" : "I consent — enable camera"}
                 </button>
-                {cameraState === "active" && (
-                  <button className="camera-stop-button" onClick={stopCamera}>
-                    Stop camera
-                  </button>
-                )}
+                {cameraState === "active" && <button className="camera-stop-button" onClick={stopCamera}>Stop camera</button>}
                 {(cameraState === "denied" || cameraState === "unavailable" || cameraState === "error") && (
                   <button className="camera-stop-button" onClick={() => {
                     setCameraState("idle");
                     setCameraMessage("You can try requesting camera access again.");
-                  }}>
-                    Try again
-                  </button>
+                  }}>Try again</button>
                 )}
               </div>
             </div>
@@ -450,40 +378,35 @@ function App() {
         )}
 
         {view === "sessions" && (
-          <div className="page secondary-page">
-            <div className="eyebrow">WORKSPACE / 02</div>
-            <h1>Research sessions<span>.</span></h1>
-            <p className="page-description">
-              Each session brings together participant interactions,
-              physiological observations, and human annotations.
-            </p>
-            <div className="empty-state-panel">
-              <div className="empty-state-icon"><Clock3 size={27} /></div>
-              <h2>No research sessions yet</h2>
-              <p>Your completed research sessions will appear here.</p>
-              <span>Session recording arrives in Day 4.</span>
+          <div className="state-secondary">
+            <div className="state-eyebrow">YOUR WORLD / HISTORY</div>
+            <h1>Your journey<br /><em>unfolds here.</em></h1>
+            <p className="state-secondary-description">A record of the experiences you've explored and the progress you've made.</p>
+            <div className="state-empty-journey">
+              <div className="state-empty-symbol"><Clock3 size={29} /></div>
+              <h2>Your story starts with a first visit.</h2>
+              <p>Completed experiences and session history will appear here as your world develops.</p>
+              <span>PERSONAL WORLD · HISTORY</span>
             </div>
           </div>
         )}
 
         {view === "settings" && (
-          <div className="page secondary-page">
-            <div className="eyebrow">WORKSPACE / 03</div>
-            <h1>Settings<span>.</span></h1>
-            <p className="page-description">
-              Application environment and privacy configuration.
-            </p>
+          <div className="state-secondary">
+            <div className="state-eyebrow">YOUR SPACE / CONTROL</div>
+            <h1>Your world,<br /><em>your rules.</em></h1>
+            <p className="state-secondary-description">Manage local environment details, optional connections and privacy.</p>
             <div className="settings-list">
               <div className="settings-row">
-                <div className="settings-icon"><Database size={19} /></div>
+                <div className="settings-icon"><Activity size={19} /></div>
                 <div>
-                  <strong>Environment</strong>
+                  <strong>Application environment</strong>
                   <span>{status?.platform ?? "Loading"} · Local desktop application</span>
                 </div>
                 <span className="settings-value">LOCAL</span>
               </div>
               <div className="settings-row">
-                <div className="settings-icon"><LockKeyhole size={19} /></div>
+                <div className="settings-icon"><Waves size={19} /></div>
                 <div>
                   <strong>SmartSpectra credentials</strong>
                   <span>Credential presence only; the secret is never exposed to the frontend.</span>
@@ -496,17 +419,17 @@ function App() {
                 <div className="settings-icon"><Camera size={19} /></div>
                 <div>
                   <strong>Camera access</strong>
-                  <span>Camera access will require explicit participant consent.</span>
+                  <span>Camera access requires explicit participant consent.</span>
                 </div>
-                <span className="settings-value">NOT REQUESTED</span>
+                <span className="settings-value">{cameraState === "active" ? "ACTIVE" : "OFF"}</span>
               </div>
               <div className="settings-row">
                 <div className="settings-icon"><ShieldCheck size={19} /></div>
                 <div>
-                  <strong>Data storage</strong>
-                  <span>Research data storage and deletion controls are planned for Day 11.</span>
+                  <strong>Data and privacy</strong>
+                  <span>Session history and storage controls are planned for a later milestone.</span>
                 </div>
-                <span className="settings-value">NOT CONFIGURED</span>
+                <span className="settings-value">LOCAL FIRST</span>
               </div>
             </div>
           </div>
