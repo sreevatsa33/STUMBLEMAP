@@ -17,10 +17,12 @@ import {
   Zap
 } from "lucide-react";
 
-type View = "home" | "sessions" | "settings" | "camera";
+type View = "home" | "sessions" | "settings" | "camera" | "experience";
+type ExperienceId = "unwind" | "focus" | "energise" | "sleep";
 
 function App() {
   const [view, setView] = useState<View>("home");
+  const [selectedExperienceId, setSelectedExperienceId] = useState<ExperienceId>("unwind");
   const [status, setStatus] = useState<StumblemapStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "denied" | "unavailable" | "error">("idle");
@@ -105,6 +107,7 @@ function App() {
 
   const experiences = [
     {
+      id: "unwind" as const,
       number: "01",
       name: "UNWIND",
       subtitle: "Find your quiet place.",
@@ -115,6 +118,7 @@ function App() {
       status: "FIRST WORLD"
     },
     {
+      id: "focus" as const,
       number: "02",
       name: "FOCUS",
       subtitle: "Find your flow.",
@@ -125,6 +129,7 @@ function App() {
       status: "COMING SOON"
     },
     {
+      id: "energise" as const,
       number: "03",
       name: "ENERGISE",
       subtitle: "Move with purpose.",
@@ -135,6 +140,7 @@ function App() {
       status: "COMING SOON"
     },
     {
+      id: "sleep" as const,
       number: "04",
       name: "SLEEP",
       subtitle: "Let the day drift away.",
@@ -145,6 +151,48 @@ function App() {
       status: "COMING SOON"
     }
   ];
+
+  const selectedExperience = experiences.find(item => item.id === selectedExperienceId)!;
+
+  const experienceDetails: Record<ExperienceId, { title: string; introduction: string; purpose: string; activities: string[]; signal: string; availability: string }> = {
+    unwind: {
+      title: "Enter the Dream Garden.",
+      introduction: "A living landscape of luminous plants, hidden paths and quiet discoveries. Take your time. There is no destination you need to reach.",
+      purpose: "Create space to slow down and explore at your own pace.",
+      activities: ["Explore an evolving garden", "Discover hidden natural details", "Experience gentle breathing interactions"],
+      signal: "Optional pulse and breathing measurements can support adaptive interactions.",
+      availability: "3D WORLD PROTOTYPE IN DEVELOPMENT"
+    },
+    focus: {
+      title: "Find your flow.",
+      introduction: "A quieter space for thoughtful challenges. Follow patterns, solve puzzles and give one thing your attention.",
+      purpose: "Offer structured, engaging activities that encourage sustained attention.",
+      activities: ["Pattern-based puzzles", "Progressive challenges", "Focused session structure"],
+      signal: "Optional physiological measurements may inform session adaptation. They do not measure concentration.",
+      availability: "EXPERIENCE IN DEVELOPMENT"
+    },
+    energise: {
+      title: "Move with purpose.",
+      introduction: "A world built around movement, momentum and small physical challenges. Get ready to move, one activity at a time.",
+      purpose: "Make movement preparation approachable and engaging.",
+      activities: ["Guided warm-up prompts", "Interactive movement activities", "Short physical challenges"],
+      signal: "Movement activities are the focus. Camera measurements are optional.",
+      availability: "EXPERIENCE IN DEVELOPMENT"
+    },
+    sleep: {
+      title: "Let the day drift away.",
+      introduction: "Follow soft light through a quieter world. Gentle interactions and atmospheric journeys create room to wind down.",
+      purpose: "Provide a calm, low-stimulation end-of-day experience.",
+      activities: ["Quiet exploration", "Soft visual journeys", "Ambient wind-down interactions"],
+      signal: "Optional measurements may support session context, not determine sleep or emotional state.",
+      availability: "EXPERIENCE IN DEVELOPMENT"
+    }
+  };
+
+  function openExperience(id: ExperienceId) {
+    setSelectedExperienceId(id);
+    setView("experience");
+  }
 
   return (
     <div className="state-shell">
@@ -195,7 +243,7 @@ function App() {
           <div className="state-breadcrumb">
             <span>STATE//PLAY</span>
             <ChevronRight size={14} />
-            <strong>{navigation.find(item => item.id === view)?.label}</strong>
+            <strong>{view === "experience" ? selectedExperience.name : navigation.find(item => item.id === view)?.label}</strong>
           </div>
           <div className="state-topbar-right">
             <span className="state-presence"><i /> YOUR WORLD IS READY</span>
@@ -237,7 +285,7 @@ function App() {
                 <span>FOUR PATHS · ONE WORLD</span>
               </div>
 
-              <article className="state-featured-experience">
+              <article className="state-featured-experience state-selectable" role="button" tabIndex={0} onClick={() => openExperience("unwind")} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") openExperience("unwind"); }}>
                 <div className="state-featured-art">
                   <div className="state-featured-glow" />
                   <div className="state-featured-moon" />
@@ -263,7 +311,7 @@ function App() {
                 {experiences.slice(1).map(experience => {
                   const Icon = experience.icon;
                   return (
-                    <article className={`state-experience-card ${experience.className}`} key={experience.name}>
+                    <article className={`state-experience-card state-selectable ${experience.className}`} key={experience.name} role="button" tabIndex={0} onClick={() => openExperience(experience.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") openExperience(experience.id); }}>
                       <div className="state-card-top">
                         <span>{experience.number} / EXPERIENCE</span>
                         <Icon size={20} />
@@ -295,6 +343,58 @@ function App() {
               </div>
               <span>STATE//PLAY</span>
             </section>
+          </div>
+        )}
+
+        {view === "experience" && (
+          <div className={`state-secondary state-experience-detail ${selectedExperience.className}`}>
+            <button className="state-experience-back" onClick={() => setView("home")}>
+              <ChevronRight size={15} /> BACK TO DISCOVER
+            </button>
+
+            <div className="state-detail-hero">
+              <div className="state-detail-art">
+                <div className="state-detail-art-glow" />
+                <div className="state-detail-art-orbit" />
+                <div className="state-detail-art-core">
+                  <selectedExperience.icon size={39} />
+                </div>
+                <span>{selectedExperience.number} / STATE//PLAY WORLD</span>
+              </div>
+              <div className="state-detail-copy">
+                <div className="state-eyebrow">YOUR NEXT EXPERIENCE</div>
+                <div className="state-detail-name">{selectedExperience.name}</div>
+                <h1>{experienceDetails[selectedExperience.id].title}</h1>
+                <p className="state-secondary-description">{experienceDetails[selectedExperience.id].introduction}</p>
+                <div className="state-detail-status">{experienceDetails[selectedExperience.id].availability}</div>
+                <button className="state-primary-button state-detail-launch" disabled>
+                  <LockKeyhole size={16} /> EXPERIENCE NOT YET AVAILABLE
+                </button>
+              </div>
+            </div>
+
+            <div className="state-detail-sections">
+              <section className="state-detail-panel">
+                <div className="state-eyebrow">THE INTENTION</div>
+                <h2>What this space is for</h2>
+                <p>{experienceDetails[selectedExperience.id].purpose}</p>
+              </section>
+              <section className="state-detail-panel">
+                <div className="state-eyebrow">WHAT TO EXPECT</div>
+                <h2>Inside this experience</h2>
+                <ul>
+                  {experienceDetails[selectedExperience.id].activities.map(activity => (
+                    <li key={activity}><Sparkles size={15} />{activity}</li>
+                  ))}
+                </ul>
+              </section>
+              <section className="state-detail-panel state-detail-signal">
+                <div className="state-eyebrow">OPTIONAL SMARTSPECTRA INTEGRATION</div>
+                <h2>Your signals, your choice.</h2>
+                <p>{experienceDetails[selectedExperience.id].signal}</p>
+                <button onClick={() => setView("camera")}>Explore SmartSpectra <ArrowUpRight size={15} /></button>
+              </section>
+            </div>
           </div>
         )}
 
