@@ -1,4 +1,5 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
+import { endWorldSession, formatWorldDuration, getWorldStats, loadWorldState, startWorldSession, type ExperienceId, type WorldState } from "./world";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -18,11 +19,11 @@ import {
 } from "lucide-react";
 
 type View = "home" | "sessions" | "settings" | "camera" | "experience";
-type ExperienceId = "unwind" | "focus" | "energise" | "sleep";
 
 function App() {
   const [view, setView] = useState<View>("home");
   const [selectedExperienceId, setSelectedExperienceId] = useState<ExperienceId>("unwind");
+  const [worldState, setWorldState] = useState<WorldState>(() => loadWorldState());
   const [status, setStatus] = useState<StumblemapStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "denied" | "unavailable" | "error">("idle");
@@ -153,6 +154,7 @@ function App() {
   ];
 
   const selectedExperience = experiences.find(item => item.id === selectedExperienceId)!;
+  const worldStats = getWorldStats(worldState);
 
   const experienceDetails: Record<ExperienceId, { title: string; introduction: string; purpose: string; activities: string[]; signal: string; availability: string }> = {
     unwind: {
@@ -189,15 +191,23 @@ function App() {
     }
   };
 
+  function navigate(nextView: View) {
+    if (view === "experience" && nextView !== "experience") {
+      setWorldState(current => endWorldSession(current));
+    }
+    setView(nextView);
+  }
+
   function openExperience(id: ExperienceId) {
     setSelectedExperienceId(id);
+    setWorldState(current => startWorldSession(current, id));
     setView("experience");
   }
 
   return (
     <div className="state-shell">
       <aside className="state-sidebar">
-        <button className="state-brand" onClick={() => setView("home")}>
+        <button className="state-brand" onClick={() => navigate("home")}>
           <span className="state-brand-symbol"><Activity size={21} /></span>
           <span className="state-brand-copy">
             <strong>STATE<span>//</span>PLAY</strong>
@@ -213,7 +223,7 @@ function App() {
               <button
                 key={item.id}
                 className={`state-nav-item ${view === item.id ? "active" : ""}`}
-                onClick={() => setView(item.id)}
+                onClick={() => navigate(item.id)}
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
@@ -228,7 +238,7 @@ function App() {
             <ShieldCheck size={19} />
             <strong>Your space. Your choice.</strong>
             <p>Measurements are voluntary. Your camera stays off until you choose otherwise.</p>
-            <button onClick={() => setView("settings")}>Privacy and settings <ArrowUpRight size={14} /></button>
+            <button onClick={() => navigate("settings")}>Privacy and settings <ArrowUpRight size={14} /></button>
           </div>
           <div className="state-version">
             <span className="state-live-dot" />
@@ -247,7 +257,7 @@ function App() {
           </div>
           <div className="state-topbar-right">
             <span className="state-presence"><i /> YOUR WORLD IS READY</span>
-            <button className="state-icon-button" onClick={() => setView("settings")} aria-label="Settings">
+            <button className="state-icon-button" onClick={() => navigate("settings")} aria-label="Settings">
               <Settings size={18} />
             </button>
           </div>
@@ -260,7 +270,7 @@ function App() {
                 <div className="state-eyebrow"><span /> A WORLD OF YOUR OWN</div>
                 <h1>Play your way<br />into a <em>different state.</em></h1>
                 <p>Four experiences. One evolving world. Find the space that feels right for this moment.</p>
-                <button className="state-primary-button" onClick={() => setView("camera")}>
+                <button className="state-primary-button" onClick={() => navigate("camera")}>
                   Connect your signals <ArrowUpRight size={17} />
                 </button>
               </div>
@@ -348,7 +358,7 @@ function App() {
 
         {view === "experience" && (
           <div className={`state-secondary state-experience-detail ${selectedExperience.className}`}>
-            <button className="state-experience-back" onClick={() => setView("home")}>
+            <button className="state-experience-back" onClick={() => navigate("home")}>
               <ChevronRight size={15} /> BACK TO DISCOVER
             </button>
 
@@ -392,7 +402,7 @@ function App() {
                 <div className="state-eyebrow">OPTIONAL SMARTSPECTRA INTEGRATION</div>
                 <h2>Your signals, your choice.</h2>
                 <p>{experienceDetails[selectedExperience.id].signal}</p>
-                <button onClick={() => setView("camera")}>Explore SmartSpectra <ArrowUpRight size={15} /></button>
+                <button onClick={() => navigate("camera")}>Explore SmartSpectra <ArrowUpRight size={15} /></button>
               </section>
             </div>
           </div>
@@ -478,16 +488,93 @@ function App() {
         )}
 
         {view === "sessions" && (
-          <div className="state-secondary">
+          <div className="state-secondary state-journey-page">
             <div className="state-eyebrow">YOUR WORLD / HISTORY</div>
-            <h1>Your journey<br /><em>unfolds here.</em></h1>
-            <p className="state-secondary-description">A record of the experiences you've explored and the progress you've made.</p>
-            <div className="state-empty-journey">
-              <div className="state-empty-symbol"><Clock3 size={29} /></div>
-              <h2>Your story starts with a first visit.</h2>
-              <p>Completed experiences and session history will appear here as your world develops.</p>
-              <span>PERSONAL WORLD · HISTORY</span>
+            <h1>Your journey<br /><em>takes shape.</em></h1>
+            <p className="state-secondary-description">Every visit becomes part of your personal world. Your progress is saved locally on this device.</p>
+
+            <div className="state-journey-stats">
+              <article className="state-journey-stat">
+                <span>TOTAL VISITS</span>
+                <strong>{worldStats.totalVisits}</strong>
+                <small>Experience sessions started</small>
+              </article>
+              <article className="state-journey-stat">
+                <span>TIME EXPLORED</span>
+                <strong>{formatWorldDuration(worldStats.totalSeconds)}</strong>
+                <small>Across all experiences</small>
+              </article>
+              <article className="state-journey-stat">
+                <span>WORLDS DISCOVERED</span>
+                <strong>{worldStats.discoveredWorlds}<i> / {worldStats.totalWorlds}</i></strong>
+                <small>At least one visit recorded</small>
+              </article>
             </div>
+
+            <section className="state-journey-section">
+              <div className="state-journey-heading">
+                <div>
+                  <div className="state-eyebrow">YOUR EXPERIENCES</div>
+                  <h2>Places you've visited</h2>
+                </div>
+                <span>SHARED WORLD PROGRESS</span>
+              </div>
+              <div className="state-journey-worlds">
+                {experiences.map(experience => {
+                  const progress = worldState.experiences[experience.id];
+                  const Icon = experience.icon;
+                  return (
+                    <article className={`state-journey-world ${experience.className}`} key={experience.id}>
+                      <div className="state-journey-world-icon"><Icon size={19} /></div>
+                      <div className="state-journey-world-copy">
+                        <strong>{experience.name}</strong>
+                        <span>{progress.visits > 0 ? `${progress.visits} ${progress.visits === 1 ? "visit" : "visits"}` : "Not visited yet"}</span>
+                      </div>
+                      <div className="state-journey-world-time">{formatWorldDuration(progress.totalSeconds)}</div>
+                      <span className={`state-journey-discovery ${progress.visits > 0 ? "is-discovered" : ""}`}>
+                        {progress.visits > 0 ? "DISCOVERED" : "UNDISCOVERED"}
+                      </span>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="state-journey-section">
+              <div className="state-journey-heading">
+                <div>
+                  <div className="state-eyebrow">RECENT ACTIVITY</div>
+                  <h2>Your session history</h2>
+                </div>
+                <span>LAST 8 SESSIONS</span>
+              </div>
+              {worldStats.recentSessions.length > 0 ? (
+                <div className="state-journey-history">
+                  {worldStats.recentSessions.map(session => {
+                    const experience = experiences.find(item => item.id === session.experienceId);
+                    return (
+                      <article className="state-journey-session" key={session.id}>
+                        <div className="state-journey-session-mark"><Clock3 size={17} /></div>
+                        <div className="state-journey-session-copy">
+                          <strong>{experience?.name ?? session.experienceId}</strong>
+                          <span>{new Date(session.startedAt).toLocaleString()}</span>
+                        </div>
+                        <span className="state-journey-session-duration">{formatWorldDuration(session.durationSeconds)}</span>
+                        <span className="state-journey-session-status">{session.status === "interrupted" ? "INTERRUPTED" : "SESSION ENDED"}</span>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="state-journey-empty">
+                  <div className="state-empty-symbol"><Clock3 size={25} /></div>
+                  <h3>Your story starts with a first visit.</h3>
+                  <p>Choose an experience from Discover. Your visits and session history will appear here.</p>
+                  <button className="state-primary-button" onClick={() => navigate("home")}>Explore your world <ArrowUpRight size={16} /></button>
+                </div>
+              )}
+            </section>
+            <p className="state-journey-storage"><ShieldCheck size={15} /> Your journey is stored locally in this app. It is not uploaded to an account or server.</p>
           </div>
         )}
 
@@ -527,7 +614,7 @@ function App() {
                 <div className="settings-icon"><ShieldCheck size={19} /></div>
                 <div>
                   <strong>Data and privacy</strong>
-                  <span>Session history and storage controls are planned for a later milestone.</span>
+                  <span>Your experience visits and session history are saved locally on this device.</span>
                 </div>
                 <span className="settings-value">LOCAL FIRST</span>
               </div>
