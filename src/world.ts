@@ -28,6 +28,7 @@ export type WorldState = {
   experiences: Record<ExperienceId, ExperienceProgress>;
   sessions: WorldSession[];
   activeSession: ActiveWorldSession | null;
+  discoveries: string[];
 };
 
 const STORAGE_KEY = "state-play-world-v1";
@@ -50,7 +51,8 @@ export function createWorldState(): WorldState {
     lastActiveAt: now,
     experiences: createEmptyProgress(),
     sessions: [],
-    activeSession: null
+    activeSession: null,
+    discoveries: []
   };
 }
 
@@ -93,7 +95,8 @@ export function loadWorldState(): WorldState {
       experiences: {
         ...createEmptyProgress(),
         ...parsed.experiences
-      }
+      },
+      discoveries: Array.isArray(parsed.discoveries) ? parsed.discoveries : []
     };
 
     if (state.activeSession) {
@@ -195,6 +198,20 @@ export function endWorldSession(
   });
 }
 
+export function recordWorldDiscovery(
+  state: WorldState,
+  discoveryId: string
+): WorldState {
+  if (state.discoveries.includes(discoveryId)) {
+    return state;
+  }
+
+  return saveWorldState({
+    ...state,
+    discoveries: [...state.discoveries, discoveryId]
+  });
+}
+
 export function getWorldStats(state: WorldState) {
   const progress = Object.values(state.experiences);
   const totalVisits = progress.reduce((sum, item) => sum + item.visits, 0);
@@ -206,6 +223,7 @@ export function getWorldStats(state: WorldState) {
     totalSeconds,
     discoveredWorlds,
     totalWorlds: progress.length,
+    totalDiscoveries: state.discoveries.length,
     recentSessions: state.sessions.slice(0, 8)
   };
 }

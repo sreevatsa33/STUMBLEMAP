@@ -1,5 +1,6 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
-import { endWorldSession, formatWorldDuration, getWorldStats, loadWorldState, startWorldSession, type ExperienceId, type WorldState } from "./world";
+import { DreamGarden } from "./DreamGarden";
+import { endWorldSession, formatWorldDuration, getWorldStats, loadWorldState, recordWorldDiscovery, startWorldSession, type ExperienceId, type WorldState } from "./world";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -18,7 +19,7 @@ import {
   Zap
 } from "lucide-react";
 
-type View = "home" | "sessions" | "settings" | "camera" | "experience";
+type View = "home" | "sessions" | "settings" | "camera" | "experience" | "garden";
 
 function App() {
   const [view, setView] = useState<View>("home");
@@ -192,7 +193,7 @@ function App() {
   };
 
   function navigate(nextView: View) {
-    if (view === "experience" && nextView !== "experience") {
+    if (view === "garden" && nextView !== "garden") {
       setWorldState(current => endWorldSession(current));
     }
     setView(nextView);
@@ -200,7 +201,16 @@ function App() {
 
   function openExperience(id: ExperienceId) {
     setSelectedExperienceId(id);
-    setWorldState(current => startWorldSession(current, id));
+    setView("experience");
+  }
+
+  function startDreamGarden() {
+    setWorldState(current => startWorldSession(current, "unwind"));
+    setView("garden");
+  }
+
+  function exitDreamGarden() {
+    setWorldState(current => endWorldSession(current));
     setView("experience");
   }
 
@@ -253,7 +263,7 @@ function App() {
           <div className="state-breadcrumb">
             <span>STATE//PLAY</span>
             <ChevronRight size={14} />
-            <strong>{view === "experience" ? selectedExperience.name : navigation.find(item => item.id === view)?.label}</strong>
+            <strong>{view === "experience" ? selectedExperience.name : view === "garden" ? "Dream Garden" : navigation.find(item => item.id === view)?.label}</strong>
           </div>
           <div className="state-topbar-right">
             <span className="state-presence"><i /> YOUR WORLD IS READY</span>
@@ -377,9 +387,15 @@ function App() {
                 <h1>{experienceDetails[selectedExperience.id].title}</h1>
                 <p className="state-secondary-description">{experienceDetails[selectedExperience.id].introduction}</p>
                 <div className="state-detail-status">{experienceDetails[selectedExperience.id].availability}</div>
-                <button className="state-primary-button state-detail-launch" disabled>
-                  <LockKeyhole size={16} /> EXPERIENCE NOT YET AVAILABLE
-                </button>
+                {selectedExperience.id === "unwind" ? (
+                  <button className="state-primary-button state-detail-launch" onClick={startDreamGarden}>
+                    <Sparkles size={16} /> ENTER DREAM GARDEN
+                  </button>
+                ) : (
+                  <button className="state-primary-button state-detail-launch" disabled>
+                    <LockKeyhole size={16} /> EXPERIENCE NOT YET AVAILABLE
+                  </button>
+                )}
               </div>
             </div>
 
@@ -406,6 +422,14 @@ function App() {
               </section>
             </div>
           </div>
+        )}
+
+        {view === "garden" && (
+          <DreamGarden
+            initialDiscoveries={worldState.discoveries}
+            onDiscovery={id => setWorldState(current => recordWorldDiscovery(current, id))}
+            onExit={exitDreamGarden}
+          />
         )}
 
         {view === "camera" && (
