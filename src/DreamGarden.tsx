@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, WheelEvent } from "react";
 import * as THREE from "three";
 import { ArrowLeft, Compass, MousePointer2, RotateCcw, Sparkles } from "lucide-react";
+import type { SmartSpectraState } from "./useSmartSpectra";
 import "./dream-garden.css";
 
 type Discovery = {
@@ -42,10 +43,14 @@ type DreamGardenProps = {
   initialDiscoveries: string[];
   onDiscovery: (id: string) => void;
   onExit: () => void;
+  signal: SmartSpectraState;
+  onStopSignals: () => void;
+  onConnectSignals: () => void;
 };
 
-export function DreamGarden({ initialDiscoveries, onDiscovery, onExit }: DreamGardenProps) {
+export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, onStopSignals, onConnectSignals }: DreamGardenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const signalRef = useRef(signal);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const targetsRef = useRef<Discovery[]>([]);
   const chunksRef = useRef(new Map<string, WorldChunk>());
@@ -57,6 +62,10 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit }: DreamGa
   const [found, setFound] = useState<string[]>(initialDiscoveries);
   const [message, setMessage] = useState("The garden is waiting for you.");
   const [showHelp, setShowHelp] = useState(true);
+
+  useEffect(() => {
+    signalRef.current = signal;
+  }, [signal]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -433,6 +442,8 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit }: DreamGa
     const clock = new THREE.Clock();
     let raf = 0;
     let elapsed = 0;
+    let breathingPhase = 0;
+    let smoothedBreathingFrequency = 1.5;
     let lastChunkX = Infinity;
     let lastChunkZ = Infinity;
 
@@ -465,7 +476,28 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit }: DreamGa
       stars.position.set(camera.position.x, 0, camera.position.z);
       motes.rotation.y = Math.sin(elapsed * 0.08) * 0.08;
       stars.rotation.y = Math.sin(elapsed * 0.025) * 0.025;
-      glow.intensity = 23 + Math.sin(elapsed * 1.5) * 6;
+      const liveSignal = signalRef.current;
+      const signalAge = liveSignal.breathingUpdatedAt === null
+        ? Infinity
+        : Date.now() - liveSignal.breathingUpdatedAt;
+      const breathingIsLive =
+        liveSignal.status === "processing" &&
+        liveSignal.breathingStable === true &&
+        typeof liveSignal.breathingRate === "number" &&
+        Number.isFinite(liveSignal.breathingRate) &&
+        liveSignal.breathingRate > 0 &&
+        signalAge <= 8000;
+
+      if (breathingIsLive) {
+        const targetFrequency = ((liveSignal.breathingRate ?? 0) / 60) * Math.PI * 2;
+        const smoothing = 1 - Math.exp(-delta * 0.8);
+        smoothedBreathingFrequency += (targetFrequency - smoothedBreathingFrequency) * smoothing;
+        breathingPhase += smoothedBreathingFrequency * delta;
+        glow.intensity = 23 + Math.sin(breathingPhase) * 6;
+      } else {
+        smoothedBreathingFrequency = 1.5;
+        glow.intensity = 23 + Math.sin(elapsed * 1.5) * 6;
+      }
 
       renderer.render(scene, camera);
     };
@@ -587,6 +619,40 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit }: DreamGa
     });
   };
 
+  const breathingAge = signal.breathingUpdatedAt === null
+    ? Infinity
+    : Date.now() - signal.breathingUpdatedAt;
+  const pulseAge = signal.pulseUpdatedAt === null
+    ? Infinity
+    : Date.now() - signal.pulseUpdatedAt;
+  const breathingLive =
+    signal.status === "processing" &&
+    signal.breathingStable === true &&
+    signal.breathingRate !== null &&
+    Number.isFinite(signal.breathingRate) &&
+    signal.breathingRate > 0 &&
+    breathingAge <= 8000;
+  const pulseLive =
+    signal.status === "processing" &&
+    signal.pulseStable === true &&
+    signal.pulseRate !== null &&
+    Number.isFinite(signal.pulseRate) &&
+    pulseAge <= 8000;
+  const signalLabel = breathingLive
+    ? "LIVE BREATHING INPUT"
+    : signal.status === "processing"
+      ? "WAITING FOR STABLE SIGNAL"
+      : signal.status === "connecting" || signal.status === "starting"
+        ? "CONNECTING TO PRESAGE"
+        : signal.status === "missing-key"
+          ? "API KEY NOT CONFIGURED"
+          : signal.status === "error"
+            ? "SIGNAL PAUSED"
+            : "AMBIENT MODE";
+  const canStopSignals = signal.status === "processing" ||
+    signal.status === "connecting" ||
+    signal.status === "starting";
+
   return (
     <main className="dream-garden">
       <canvas
@@ -605,6 +671,34 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit }: DreamGa
         <button className="dream-exit-button" onClick={onExit}><ArrowLeft size={15} /> EXIT GARDEN</button>
         <button className="dream-icon-button" onClick={() => setShowHelp(!showHelp)}><Compass size={15} /> {showHelp ? "CONTROLS ON" : "CONTROLS"}</button>
       </header>
+      <section className="dream-signal-panel">
+        <div className="dream-signal-heading">
+          <span className={`dream-signal-dot ${breathingLive ? "is-live" : ""}`} />
+          <span>{signalLabel}</span>
+        </div>
+        <div className="dream-signal-values">
+          <div>
+            <strong>{breathingLive ? signal.breathingRate!.toFixed(1) : "—"}</strong>
+            <span>BREATHS / MIN</span>
+          </div>
+          <div>
+            <strong>{pulseLive ? signal.pulseRate!.toFixed(0) : "—"}</strong>
+            <span>PULSE BPM</span>
+          </div>
+        </div>
+        <p>
+          {breathingLive
+            ? "Garden light is following your measured breathing rhythm."
+            : "The garden keeps its ambient rhythm until a stable breathing signal is available."}
+        </p>
+        {canStopSignals ? (
+          <button className="dream-signal-button" onClick={onStopSignals}>STOP CAMERA SIGNAL</button>
+        ) : signal.status === "missing-key" ? (
+          <span className="dream-signal-note">Configure the Presage key to enable live signals.</span>
+        ) : (
+          <button className="dream-signal-button" onClick={onConnectSignals}>CONNECT CAMERA</button>
+        )}
+      </section>
       <div className="dream-topline"><span>AN UNWIND EXPERIENCE</span><span>WORLD 01 <i>/</i> THE FIRST GARDEN</span></div>
       <section className="dream-intro">
         <p className="dream-eyebrow">A PLACE BETWEEN SLEEP AND STARS</p>

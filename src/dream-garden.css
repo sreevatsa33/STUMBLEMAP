@@ -114,3 +114,106 @@
   background: rgba(101, 249, 219, 0.13);
   border-color: rgba(101, 249, 219, 0.5);
 }
+
+.dream-signal-panel {
+  position: absolute;
+  top: 118px;
+  right: 4.2%;
+  width: 250px;
+  padding: 17px 18px;
+  border: 1px solid rgba(153, 231, 224, .24);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(8, 19, 38, .88), rgba(12, 29, 43, .76));
+  box-shadow: 0 14px 50px rgba(0, 0, 0, .25);
+  backdrop-filter: blur(16px);
+  color: #e5f4f4;
+  z-index: 3;
+}
+.dream-signal-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: rgba(219, 239, 241, .8);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+.dream-signal-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #9b9eae;
+}
+.dream-signal-dot.is-live {
+  background: #8affdb;
+  box-shadow: 0 0 12px #8affdb;
+}
+.dream-signal-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 17px;
+}
+.dream-signal-values div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dream-signal-values strong {
+  color: #d9fff2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 400;
+}
+.dream-signal-values span {
+  color: rgba(209, 225, 239, .55);
+  font-size: 8px;
+  letter-spacing: .13em;
+}
+.dream-signal-panel p {
+  margin: 13px 0 0;
+  color: rgba(218, 233, 242, .7);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dream-signal-button {
+  margin-top: 14px;
+  padding: 8px 11px;
+  border: 1px solid rgba(145, 255, 221, .35);
+  border-radius: 20px;
+  background: rgba(51, 157, 137, .14);
+  color: #dffff4;
+  font-size: 8px;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+.dream-signal-button:hover {
+  background: rgba(51, 157, 137, .3);
+}
+.dream-signal-note {
+  display: block;
+  margin-top: 12px;
+  color: rgba(229, 174, 165, .85);
+  font-size: 9px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .dream-signal-panel {
+    top: 112px;
+    right: 18px;
+    width: min(250px, calc(100% - 36px));
+    box-sizing: border-box;
+    padding: 13px 15px;
+  }
+  .dream-signal-values {
+    margin-top: 10px;
+  }
+  .dream-signal-values strong {
+    font-size: 23px;
+  }
+  .dream-signal-panel p {
+    margin-top: 8px;
+  }
+}

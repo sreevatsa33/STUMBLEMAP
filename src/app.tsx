@@ -1,4 +1,5 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
+import { useSmartSpectra } from "./useSmartSpectra";
 import { DreamGarden } from "./DreamGarden";
 import { endWorldSession, formatWorldDuration, getWorldStats, loadWorldState, recordWorldDiscovery, startWorldSession, type ExperienceId, type WorldState } from "./world";
 import { useEffect, useRef, useState } from "react";
@@ -30,6 +31,7 @@ function App() {
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "denied" | "unavailable" | "error">("idle");
   const [cameraMessage, setCameraMessage] = useState("Your camera is off. It will only activate after you provide consent.");
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const smartSpectra = useSmartSpectra(cameraStream, Boolean(status?.apiKeyConfigured));
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -75,7 +77,7 @@ function App() {
       streamRef.current = stream;
       setCameraStream(stream);
       setCameraState("active");
-      setCameraMessage("Camera preview is active locally. No video is being recorded or transmitted.");
+      setCameraMessage("Camera preview is local. Frames are transmitted to Presage only while SmartSpectra processing is active. The app does not record or save video.");
     } catch (error) {
       const name = error instanceof DOMException ? error.name : "";
 
@@ -429,6 +431,9 @@ function App() {
             initialDiscoveries={worldState.discoveries}
             onDiscovery={id => setWorldState(current => recordWorldDiscovery(current, id))}
             onExit={exitDreamGarden}
+            signal={smartSpectra}
+            onStopSignals={stopCamera}
+            onConnectSignals={() => navigate("camera")}
           />
         )}
 
@@ -498,11 +503,7 @@ function App() {
               </div>
             </div>
 
-            <SmartSpectraPanel
-              stream={cameraStream}
-              apiKeyConfigured={Boolean(status?.apiKeyConfigured)}
-              visible={view === "camera"}
-            />
+            <SmartSpectraPanel state={smartSpectra} />
 
             <div className="camera-privacy-note">
               <LockKeyhole size={15} />
