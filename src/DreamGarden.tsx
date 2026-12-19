@@ -3,6 +3,7 @@ import type { PointerEvent, WheelEvent } from "react";
 import * as THREE from "three";
 import { ArrowLeft, Compass, MousePointer2, RotateCcw, Sparkles } from "lucide-react";
 import type { SmartSpectraState } from "./useSmartSpectra";
+import { createAdaptiveState, getAdaptiveSignal, getAdaptiveFrequency, smoothSignal } from "./adaptive";
 import "./dream-garden.css";
 
 type Discovery = {
@@ -51,6 +52,7 @@ type DreamGardenProps = {
 export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, onStopSignals, onConnectSignals }: DreamGardenProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const signalRef = useRef(signal);
+  const adaptiveRef = useRef(createAdaptiveState());
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const targetsRef = useRef<Discovery[]>([]);
   const chunksRef = useRef(new Map<string, WorldChunk>());
@@ -477,19 +479,21 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, o
       motes.rotation.y = Math.sin(elapsed * 0.08) * 0.08;
       stars.rotation.y = Math.sin(elapsed * 0.025) * 0.025;
       const liveSignal = signalRef.current;
-      const signalAge = liveSignal.breathingUpdatedAt === null
-        ? Infinity
-        : Date.now() - liveSignal.breathingUpdatedAt;
-      const breathingIsLive =
-        liveSignal.status === "processing" &&
-        liveSignal.breathingStable === true &&
-        typeof liveSignal.breathingRate === "number" &&
-        Number.isFinite(liveSignal.breathingRate) &&
-        liveSignal.breathingRate > 0 &&
-        signalAge <= 8000;
+      if (liveSignal.status === "processing" &&
+          liveSignal.breathingStable === true &&
+          liveSignal.breathingRate !== null) {
+        adaptiveRef.current = smoothSignal(adaptiveRef.current, {
+          value: liveSignal.breathingRate,
+          stable: true,
+          timestamp: liveSignal.breathingUpdatedAt ?? 0
+        });
+      }
 
-      if (breathingIsLive) {
-        const targetFrequency = ((liveSignal.breathingRate ?? 0) / 60) * Math.PI * 2;
+      const adaptiveSignal = getAdaptiveSignal(adaptiveRef.current);
+      const adaptiveFrequency = getAdaptiveFrequency(adaptiveSignal);
+
+      if (adaptiveFrequency !== null) {
+        const targetFrequency = adaptiveFrequency * Math.PI * 2;
         const smoothing = 1 - Math.exp(-delta * 0.8);
         smoothedBreathingFrequency += (targetFrequency - smoothedBreathingFrequency) * smoothing;
         breathingPhase += smoothedBreathingFrequency * delta;
