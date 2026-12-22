@@ -1,0 +1,230 @@
+.lantern-journey {
+  min-height: 100%;
+  padding: 30px clamp(18px, 5vw, 64px) 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  color: #f0e9df;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(170,116,75,.13), transparent 52%),
+    #11100f;
+}
+.lantern-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: rgba(240,233,223,.55);
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+.lantern-header button,.lantern-controls button {
+  color: inherit;
+  border: 1px solid rgba(255,255,255,.16);
+  background: transparent;
+  border-radius: 30px;
+  padding: 10px 15px;
+  font-size: 10px;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+.lantern-clock {
+  font-variant-numeric: tabular-nums;
+  color: #d9b48d;
+}
+.lantern-intro {
+  text-align: center;
+}
+.lantern-intro > span,.lantern-progress span,.lantern-stage > span,.lantern-complete > span {
+  color: #c59d75;
+  font-size: 10px;
+  letter-spacing: .17em;
+}
+.lantern-intro h1 {
+  font-size: clamp(38px, 6vw, 66px);
+  font-weight: 400;
+  letter-spacing: -.06em;
+  margin: 12px 0;
+}
+.lantern-intro h1 em {
+  color: #d8b28d;
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.lantern-intro p,.lantern-stage p,.lantern-complete p {
+  color: rgba(240,233,223,.58);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.lantern-scene {
+  width: min(100%, 390px);
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.lantern-halo {
+  width: 170px;
+  height: 170px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 30px rgba(219,157,91,.22));
+  transition: opacity 1.5s ease;
+}
+.lantern-flame {
+  position: absolute;
+  top: 18px;
+  width: 23px;
+  height: 38px;
+  border-radius: 70% 20% 70% 30%;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fff1c9, #e5a45c 70%);
+  box-shadow: 0 0 25px rgba(255,185,101,.65);
+  animation: lantern-flicker 3s ease-in-out infinite;
+}
+.lantern-glass {
+  width: 75px;
+  height: 105px;
+  margin-top: 24px;
+  border: 1px solid rgba(222,180,128,.6);
+  border-radius: 38px 38px 17px 17px;
+  background: linear-gradient(135deg, rgba(255,222,164,.14), rgba(140,90,53,.08));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.lantern-light {
+  width: 38px;
+  height: 65px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255,219,155,.8), rgba(221,150,76,.12) 70%, transparent);
+  filter: blur(7px);
+}
+.lantern-base {
+  width: 95px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 5px;
+  background: linear-gradient(90deg, #68462e, #d3a16e, #68462e);
+}
+.lantern-scene-caption {
+  color: rgba(240,233,223,.42);
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+@keyframes lantern-flicker {
+  0%,100% { transform: rotate(45deg) scale(1); opacity: .9; }
+  50% { transform: rotate(42deg) scale(.91); opacity: 1; }
+}
+.lantern-progress {
+  width: min(100%, 440px);
+}
+.lantern-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lantern-progress strong {
+  font-size: 13px;
+  font-weight: 400;
+}
+.lantern-progress-track {
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 5px;
+  background: rgba(255,255,255,.1);
+  overflow: hidden;
+}
+.lantern-progress-track div {
+  height: 100%;
+  background: #c99c70;
+  transition: width .5s ease;
+}
+.lantern-stage,.lantern-complete {
+  width: min(100%, 500px);
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 13px;
+}
+.lantern-stage h2,.lantern-complete h2 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 400;
+}
+.lantern-stage p,.lantern-complete p {
+  max-width: 390px;
+  margin: 0;
+}
+.lantern-stage blockquote {
+  max-width: 390px;
+  margin: 4px 0 12px;
+  color: #d9b997;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.6;
+}
+.lantern-primary {
+  border: 0;
+  border-radius: 30px;
+  padding: 14px 27px;
+  color: #241a12;
+  background: #d9b48d;
+  font-size: 10px;
+  letter-spacing: .13em;
+  cursor: pointer;
+}
+.lantern-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.lantern-signal {
+  width: min(100%, 560px);
+  border-top: 1px solid rgba(255,255,255,.1);
+  padding-top: 17px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+  color: rgba(240,233,223,.52);
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+.lantern-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #858585;
+}
+.lantern-dot.is-live {
+  background: #9acb9a;
+  box-shadow: 0 0 12px rgba(154,203,154,.7);
+}
+.lantern-signal p,.lantern-signal small {
+  flex-basis: 100%;
+  margin: 0;
+  line-height: 1.6;
+  letter-spacing: .04em;
+}
+.lantern-signal small {
+  color: rgba(240,233,223,.36);
+}
+@media (max-width: 600px) {
+  .lantern-journey { padding-inline: 16px; gap: 19px; }
+  .lantern-header > span:nth-child(2) { display: none; }
+}
