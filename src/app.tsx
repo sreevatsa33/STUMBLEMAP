@@ -1,4 +1,5 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
+import { LanternJourney } from "./LanternJourney";
 import { useSmartSpectra } from "./useSmartSpectra";
 import { DreamGarden } from "./DreamGarden";
 import { endWorldSession, formatWorldDuration, getWorldStats, loadWorldState, recordWorldDiscovery, startWorldSession, type ExperienceId, type WorldState } from "./world";
@@ -20,7 +21,7 @@ import {
   Zap
 } from "lucide-react";
 
-type View = "home" | "sessions" | "settings" | "camera" | "experience" | "garden";
+type View = "home" | "sessions" | "settings" | "camera" | "experience" | "garden" | "lantern";
 
 function App() {
   const [view, setView] = useState<View>("home");
@@ -195,7 +196,7 @@ function App() {
   };
 
   function navigate(nextView: View) {
-    if (view === "garden" && nextView !== "garden") {
+    if ((view === "garden" || view === "lantern") && nextView !== view) {
       setWorldState(current => endWorldSession(current));
     }
     setView(nextView);
@@ -212,6 +213,16 @@ function App() {
   }
 
   function exitDreamGarden() {
+    setWorldState(current => endWorldSession(current));
+    setView("experience");
+  }
+
+  function startLanternJourney() {
+    setWorldState(current => startWorldSession(current, "sleep"));
+    setView("lantern");
+  }
+
+  function exitLanternJourney() {
     setWorldState(current => endWorldSession(current));
     setView("experience");
   }
@@ -393,6 +404,10 @@ function App() {
                   <button className="state-primary-button state-detail-launch" onClick={startDreamGarden}>
                     <Sparkles size={16} /> ENTER DREAM GARDEN
                   </button>
+                ) : selectedExperience.id === "sleep" ? (
+                  <button className="state-primary-button state-detail-launch" onClick={startLanternJourney}>
+                    <MoonStar size={16} /> ENTER LANTERN JOURNEY
+                  </button>
                 ) : (
                   <button className="state-primary-button state-detail-launch" disabled>
                     <LockKeyhole size={16} /> EXPERIENCE NOT YET AVAILABLE
@@ -434,6 +449,13 @@ function App() {
             signal={smartSpectra}
             onStopSignals={stopCamera}
             onConnectSignals={() => navigate("camera")}
+          />
+        )}
+
+        {view === "lantern" && (
+          <LanternJourney
+            signal={smartSpectra}
+            onExit={exitLanternJourney}
           />
         )}
 
