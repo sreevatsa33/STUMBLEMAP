@@ -1,5 +1,7 @@
 import { SmartSpectraPanel } from "./SmartSpectraPanel";
+import { FlowState } from "./FlowState";
 import { LanternJourney } from "./LanternJourney";
+import { MovementQuest } from "./MovementQuest";
 import { useSmartSpectra } from "./useSmartSpectra";
 import { DreamGarden } from "./DreamGarden";
 import { endWorldSession, formatWorldDuration, getWorldStats, loadWorldState, recordWorldDiscovery, startWorldSession, type ExperienceId, type WorldState } from "./world";
@@ -21,7 +23,7 @@ import {
   Zap
 } from "lucide-react";
 
-type View = "home" | "sessions" | "settings" | "camera" | "experience" | "garden" | "lantern";
+type View = "home" | "sessions" | "settings" | "camera" | "experience" | "garden" | "lantern" | "flow" | "movement";
 
 function App() {
   const [view, setView] = useState<View>("home");
@@ -120,7 +122,7 @@ function App() {
       mood: "A world to get lost in",
       icon: Sparkles,
       className: "unwind",
-      status: "FIRST WORLD"
+      status: "PLAYABLE"
     },
     {
       id: "focus" as const,
@@ -131,7 +133,7 @@ function App() {
       mood: "A space for clarity",
       icon: Target,
       className: "focus",
-      status: "COMING SOON"
+      status: "PLAYABLE"
     },
     {
       id: "energise" as const,
@@ -142,7 +144,7 @@ function App() {
       mood: "A spark of momentum",
       icon: Zap,
       className: "energise",
-      status: "COMING SOON"
+      status: "PLAYABLE"
     },
     {
       id: "sleep" as const,
@@ -153,7 +155,7 @@ function App() {
       mood: "A gentler ending",
       icon: MoonStar,
       className: "sleep",
-      status: "COMING SOON"
+      status: "PLAYABLE"
     }
   ];
 
@@ -167,7 +169,7 @@ function App() {
       purpose: "Create space to slow down and explore at your own pace.",
       activities: ["Explore an evolving garden", "Discover hidden natural details", "Experience gentle breathing interactions"],
       signal: "Optional pulse and breathing measurements can support adaptive interactions.",
-      availability: "3D WORLD PROTOTYPE IN DEVELOPMENT"
+      availability: "PLAYABLE 3D WORLD PROTOTYPE"
     },
     focus: {
       title: "Find your flow.",
@@ -175,7 +177,7 @@ function App() {
       purpose: "Offer structured, engaging activities that encourage sustained attention.",
       activities: ["Pattern-based puzzles", "Progressive challenges", "Focused session structure"],
       signal: "Optional physiological measurements may inform session adaptation. They do not measure concentration.",
-      availability: "EXPERIENCE IN DEVELOPMENT"
+      availability: "PLAYABLE EXPERIENCE"
     },
     energise: {
       title: "Move with purpose.",
@@ -183,7 +185,7 @@ function App() {
       purpose: "Make movement preparation approachable and engaging.",
       activities: ["Guided warm-up prompts", "Interactive movement activities", "Short physical challenges"],
       signal: "Movement activities are the focus. Camera measurements are optional.",
-      availability: "EXPERIENCE IN DEVELOPMENT"
+      availability: "PLAYABLE EXPERIENCE"
     },
     sleep: {
       title: "Let the day drift away.",
@@ -191,12 +193,12 @@ function App() {
       purpose: "Provide a calm, low-stimulation end-of-day experience.",
       activities: ["Quiet exploration", "Soft visual journeys", "Ambient wind-down interactions"],
       signal: "Optional measurements may support session context, not determine sleep or emotional state.",
-      availability: "EXPERIENCE IN DEVELOPMENT"
+      availability: "PLAYABLE EXPERIENCE"
     }
   };
 
   function navigate(nextView: View) {
-    if ((view === "garden" || view === "lantern") && nextView !== view) {
+    if (["garden", "lantern", "flow", "movement"].includes(view) && nextView !== view) {
       setWorldState(current => endWorldSession(current));
     }
     setView(nextView);
@@ -223,6 +225,26 @@ function App() {
   }
 
   function exitLanternJourney() {
+    setWorldState(current => endWorldSession(current));
+    setView("experience");
+  }
+
+  function startFlowState() {
+    setWorldState(current => startWorldSession(current, "focus"));
+    setView("flow");
+  }
+
+  function exitFlowState() {
+    setWorldState(current => endWorldSession(current));
+    setView("experience");
+  }
+
+  function startMovementQuest() {
+    setWorldState(current => startWorldSession(current, "energise"));
+    setView("movement");
+  }
+
+  function exitMovementQuest() {
     setWorldState(current => endWorldSession(current));
     setView("experience");
   }
@@ -276,7 +298,7 @@ function App() {
           <div className="state-breadcrumb">
             <span>STATE//PLAY</span>
             <ChevronRight size={14} />
-            <strong>{view === "experience" ? selectedExperience.name : view === "garden" ? "Dream Garden" : navigation.find(item => item.id === view)?.label}</strong>
+            <strong>{view === "experience" ? selectedExperience.name : view === "garden" ? "Dream Garden" : view === "lantern" ? "Lantern Journey" : view === "flow" ? "Flow State" : view === "movement" ? "Movement Quest" : navigation.find(item => item.id === view)?.label}</strong>
           </div>
           <div className="state-topbar-right">
             <span className="state-presence"><i /> YOUR WORLD IS READY</span>
@@ -335,7 +357,7 @@ function App() {
                   <p>A living, endless garden filled with glowing discoveries, gentle movement and room to breathe.</p>
                   <div className="state-featured-bottom">
                     <span><Sparkles size={14} /> A WORLD TO GET LOST IN</span>
-                    <span className="state-development-tag">WORLD IN DEVELOPMENT</span>
+                    <span className="state-development-tag">PLAYABLE NOW</span>
                   </div>
                 </div>
               </article>
@@ -404,13 +426,17 @@ function App() {
                   <button className="state-primary-button state-detail-launch" onClick={startDreamGarden}>
                     <Sparkles size={16} /> ENTER DREAM GARDEN
                   </button>
-                ) : selectedExperience.id === "sleep" ? (
-                  <button className="state-primary-button state-detail-launch" onClick={startLanternJourney}>
-                    <MoonStar size={16} /> ENTER LANTERN JOURNEY
+                ) : selectedExperience.id === "focus" ? (
+                  <button className="state-primary-button state-detail-launch" onClick={startFlowState}>
+                    <Target size={16} /> ENTER FLOW STATE
+                  </button>
+                ) : selectedExperience.id === "energise" ? (
+                  <button className="state-primary-button state-detail-launch" onClick={startMovementQuest}>
+                    <Zap size={16} /> ENTER MOVEMENT QUEST
                   </button>
                 ) : (
-                  <button className="state-primary-button state-detail-launch" disabled>
-                    <LockKeyhole size={16} /> EXPERIENCE NOT YET AVAILABLE
+                  <button className="state-primary-button state-detail-launch" onClick={startLanternJourney}>
+                    <MoonStar size={16} /> ENTER LANTERN JOURNEY
                   </button>
                 )}
               </div>
@@ -457,6 +483,14 @@ function App() {
             signal={smartSpectra}
             onExit={exitLanternJourney}
           />
+        )}
+
+        {view === "flow" && (
+          <FlowState signal={smartSpectra} onExit={exitFlowState} />
+        )}
+
+        {view === "movement" && (
+          <MovementQuest signal={smartSpectra} onExit={exitMovementQuest} />
         )}
 
         {view === "camera" && (
