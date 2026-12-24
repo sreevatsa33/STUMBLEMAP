@@ -29,6 +29,16 @@ function App() {
   const [view, setView] = useState<View>("home");
   const [selectedExperienceId, setSelectedExperienceId] = useState<ExperienceId>("unwind");
   const [worldState, setWorldState] = useState<WorldState>(() => loadWorldState());
+  const [reducedMotion, setReducedMotion] = useState(() => {
+    try { return localStorage.getItem("winterlight-reduced-motion") === "true" || (!localStorage.getItem("winterlight-reduced-motion") && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { return false; }
+  });
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(() => {
+    try { return localStorage.getItem("winterlight-tutorial-complete") !== "true"; } catch { return true; }
+  });
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [completion, setCompletion] = useState<{ experienceId: ExperienceId; durationSeconds: number; startedAt: string } | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const [status, setStatus] = useState<StumblemapStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "denied" | "unavailable" | "error">("idle");
@@ -60,6 +70,85 @@ function App() {
       .catch(() => setStatus(null))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("winterlight-reduced-motion", reducedMotion);
+    try { localStorage.setItem("winterlight-reduced-motion", String(reducedMotion)); } catch { /* local preference is optional */ }
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "?" && !event.repeat) setShowShortcuts(value => !value);
+      if (event.key === "Escape") {
+        if (showTutorial) setShowTutorial(false);
+        else if (showShortcuts) setShowShortcuts(false);
+        else if (completion) setCompletion(null);
+        else if (["garden", "lantern", "flow", "movement"].includes(view)) {
+          const active = worldState.activeSession;
+          if (active) {
+            setWorldState(current => endWorldSession(current, "interrupted"));
+            setView("experience");
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [view, worldState.activeSession, showTutorial, showShortcuts, completion]);
+
+  useEffect(() => () => {
+    void audioContextRef.current?.close();
+    audioContextRef.current = null;
+  }, []);
+
+  function toggleAmbientSound() {
+    if (audioContextRef.current) {
+      void audioContextRef.current.close();
+      audioContextRef.current = null;
+      setSoundEnabled(false);
+      return;
+    }
+    try {
+      const AudioContextConstructor = window.AudioContext;
+      const context = new AudioContextConstructor();
+      const master = context.createGain();
+      master.gain.value = 0.018;
+      master.connect(context.destination);
+      const low = context.createOscillator();
+      const high = context.createOscillator();
+      const lowGain = context.createGain();
+      const highGain = context.createGain();
+      low.type = "sine";
+      low.frequency.value = 110;
+      high.type = "sine";
+      high.frequency.value = 164.81;
+      lowGain.gain.value = 0.55;
+      highGain.gain.value = 0.18;
+      low.connect(lowGain).connect(master);
+      high.connect(highGain).connect(master);
+      low.start();
+      high.start();
+      audioContextRef.current = context;
+      setSoundEnabled(true);
+    } catch {
+      setSoundEnabled(false);
+    }
+  }
+
+  function finishExperience(nextView: View) {
+    const active = worldState.activeSession;
+    if (active) {
+      const durationSeconds = Math.max(0, Math.floor((Date.now() - new Date(active.startedAt).getTime()) / 1000));
+      setCompletion({ experienceId: active.experienceId, durationSeconds, startedAt: active.startedAt });
+      setWorldState(current => endWorldSession(current, "completed"));
+    }
+    setView(nextView);
+  }
+
+  function dismissTutorial() {
+    try { localStorage.setItem("winterlight-tutorial-complete", "true"); } catch { /* tutorial preference is optional */ }
+    setShowTutorial(false);
+  }
 
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -161,6 +250,18 @@ function App() {
 
   const selectedExperience = experiences.find(item => item.id === selectedExperienceId)!;
   const worldStats = getWorldStats(worldState);
+  const today = new Date().toDateString();
+  const todaySeconds = worldState.sessions
+    .filter(session => new Date(session.startedAt).toDateString() === today)
+    .reduce((sum, session) => sum + session.durationSeconds, 0)
+    + (worldState.activeSession && new Date(worldState.activeSession.startedAt).toDateString() === today
+      ? Math.max(0, Math.floor((Date.now() - new Date(worldState.activeSession.startedAt).getTime()) / 1000))
+      : 0);
+  const winterTokens = worldState.sessions.filter(session => session.status === "completed").length + worldState.discoveries.length;
+  const freshPulse = smartSpectra.pulseUpdatedAt !== null && Date.now() >= smartSpectra.pulseUpdatedAt && Date.now() - smartSpectra.pulseUpdatedAt <= 8000;
+  const freshBreathing = smartSpectra.breathingUpdatedAt !== null && Date.now() >= smartSpectra.breathingUpdatedAt && Date.now() - smartSpectra.breathingUpdatedAt <= 8000;
+  const hasStableSignal = (freshPulse && smartSpectra.pulseStable === true) || (freshBreathing && smartSpectra.breathingStable === true);
+  const signalQualityLabel = smartSpectra.status === "error" ? "ERROR" : smartSpectra.status === "missing-key" ? "UNAVAILABLE" : smartSpectra.status !== "processing" ? "OFF" : hasStableSignal ? "GOOD" : (freshPulse || freshBreathing) ? "ACQUIRING" : "WAITING";
 
   const experienceDetails: Record<ExperienceId, { title: string; introduction: string; purpose: string; activities: string[]; signal: string; availability: string }> = {
     unwind: {
@@ -199,7 +300,7 @@ function App() {
 
   function navigate(nextView: View) {
     if (["garden", "lantern", "flow", "movement"].includes(view) && nextView !== view) {
-      setWorldState(current => endWorldSession(current));
+      setWorldState(current => endWorldSession(current, "interrupted"));
     }
     setView(nextView);
   }
@@ -215,8 +316,7 @@ function App() {
   }
 
   function exitDreamGarden() {
-    setWorldState(current => endWorldSession(current));
-    setView("experience");
+    finishExperience("experience");
   }
 
   function startLanternJourney() {
@@ -225,8 +325,7 @@ function App() {
   }
 
   function exitLanternJourney() {
-    setWorldState(current => endWorldSession(current));
-    setView("experience");
+    finishExperience("experience");
   }
 
   function startFlowState() {
@@ -235,8 +334,7 @@ function App() {
   }
 
   function exitFlowState() {
-    setWorldState(current => endWorldSession(current));
-    setView("experience");
+    finishExperience("experience");
   }
 
   function startMovementQuest() {
@@ -245,8 +343,7 @@ function App() {
   }
 
   function exitMovementQuest() {
-    setWorldState(current => endWorldSession(current));
-    setView("experience");
+    finishExperience("experience");
   }
 
   return (
@@ -256,7 +353,7 @@ function App() {
           <span className="state-brand-symbol"><Activity size={21} /></span>
           <span className="state-brand-copy">
             <strong>STATE<span>//</span>PLAY</strong>
-            <small>YOUR PERSONAL WORLD</small>
+            <small>WINTERLIGHT FESTIVAL</small>
           </span>
         </button>
 
@@ -301,7 +398,11 @@ function App() {
             <strong>{view === "experience" ? selectedExperience.name : view === "garden" ? "Dream Garden" : view === "lantern" ? "Lantern Journey" : view === "flow" ? "Flow State" : view === "movement" ? "Movement Quest" : navigation.find(item => item.id === view)?.label}</strong>
           </div>
           <div className="state-topbar-right">
-            <span className="state-presence"><i /> YOUR WORLD IS READY</span>
+            <span className={`winterlight-signal-status signal-${smartSpectra.status}`} title="SmartSpectra status: based on SDK processing state"><i /> SIGNAL {signalQualityLabel}</span>
+            <span className="state-presence"><i /> WINTERLIGHT FESTIVAL</span>
+            <button className={`winter-tool-button ${soundEnabled ? "is-active" : ""}`} onClick={toggleAmbientSound} aria-pressed={soundEnabled} title="Toggle gentle ambient tone">{soundEnabled ? "SOUND ON" : "SOUND OFF"}</button>
+            <button className={`winter-tool-button ${reducedMotion ? "is-active" : ""}`} onClick={() => setReducedMotion(value => !value)} aria-pressed={reducedMotion} title="Toggle reduced motion">REDUCED MOTION {reducedMotion ? "ON" : "OFF"}</button>
+            <button className="state-icon-button" onClick={() => setShowShortcuts(value => !value)} aria-label="Keyboard shortcuts">?</button>
             <button className="state-icon-button" onClick={() => navigate("settings")} aria-label="Settings">
               <Settings size={18} />
             </button>
@@ -312,9 +413,9 @@ function App() {
           <div className="state-home">
             <section className="state-welcome">
               <div className="state-welcome-copy">
-                <div className="state-eyebrow"><span /> A WORLD OF YOUR OWN</div>
-                <h1>Play your way<br />into a <em>different state.</em></h1>
-                <p>Four experiences. One evolving world. Find the space that feels right for this moment.</p>
+                <div className="state-eyebrow"><span /> WELCOME TO WINTERLIGHT</div>
+                <h1>Find your <em>winterlight.</em><br />Play your way.</h1>
+                <p>Four winter worlds. One growing festival. Find the space that feels right for this moment.</p>
                 <button className="state-primary-button" onClick={() => navigate("camera")}>
                   Connect your signals <ArrowUpRight size={17} />
                 </button>
@@ -328,14 +429,45 @@ function App() {
                 <span className="state-orbit-star star-two">✧</span>
                 <span className="state-orbit-star star-three">·</span>
               </div>
-              <div className="state-welcome-index">A NEW KIND OF WELLNESS EXPERIENCE <span>— 001</span></div>
+              <div className="state-welcome-index">A WINTER FESTIVAL OF PLAY <span>— 001</span></div>
+            </section>
+
+            <section className="winterlight-daily">
+              <div className="winterlight-daily-mark">✦</div>
+              <div className="winterlight-daily-copy">
+                <span className="state-eyebrow">TODAY AT THE WINTERLIGHT FESTIVAL</span>
+                <h2>The daily glow</h2>
+                <p>Spend two minutes in any world to kindle today's lantern. Your progress is saved on this device.</p>
+                <div className="winterlight-progress"><span style={{ width: `${Math.min(100, Math.round((todaySeconds / 120) * 100))}%` }} /></div>
+                <small>{Math.min(120, todaySeconds)} / 120 seconds · {todaySeconds >= 120 ? "DAILY LANTERN LIT" : "KEEP EXPLORING"}</small>
+              </div>
+              <div className="winterlight-daily-flame">{todaySeconds >= 120 ? "✧" : "❄"}</div>
+            </section>
+
+            <section className="winterlight-unlocks">
+              <div>
+                <span className="state-eyebrow">FESTIVAL COLLECTION</span>
+                <h2>Your winter keepsakes</h2>
+                <p>Earn a snowflake for each completed session and each new discovery.</p>
+              </div>
+              <div className={`winterlight-tree ${winterTokens >= 5 ? "tree-full" : winterTokens >= 3 ? "tree-mid" : winterTokens >= 1 ? "tree-small" : ""}`} aria-label={`Festival tree decoration, ${winterTokens} keepsakes earned`}>
+                <i className="tree-star">✦</i><i className="tree-topper" />
+                <i className="tree-layer tree-layer-one" /><i className="tree-layer tree-layer-two" /><i className="tree-layer tree-layer-three" />
+                <i className="tree-ornament ornament-one" /><i className="tree-ornament ornament-two" /><i className="tree-ornament ornament-three" />
+                <i className="tree-trunk" />
+              </div>
+              <div className="winterlight-keepsakes">
+                <span className={winterTokens >= 1 ? "unlocked" : ""}>❄ <small>Snowglobe · 1</small></span>
+                <span className={winterTokens >= 3 ? "unlocked" : ""}>🏮 <small>Lantern · 3</small></span>
+                <span className={winterTokens >= 5 ? "unlocked" : ""}>🎄 <small>Festival tree · 5</small></span>
+              </div>
             </section>
 
             <section className="state-experiences">
               <div className="state-section-heading">
                 <div>
-                  <div className="state-eyebrow">CHOOSE YOUR EXPERIENCE</div>
-                  <h2>Where do you want to go?</h2>
+                  <div className="state-eyebrow">EXPLORE THE WINTER WORLDS</div>
+                  <h2>Where will the snow take you?</h2>
                 </div>
                 <span>FOUR PATHS · ONE WORLD</span>
               </div>
@@ -356,7 +488,7 @@ function App() {
                   <h4>Enter the Dream Garden.</h4>
                   <p>A living, endless garden filled with glowing discoveries, gentle movement and room to breathe.</p>
                   <div className="state-featured-bottom">
-                    <span><Sparkles size={14} /> A WORLD TO GET LOST IN</span>
+                    <span><Sparkles size={14} /> A LITTLE WINTER WONDER</span>
                     <span className="state-development-tag">PLAYABLE NOW</span>
                   </div>
                 </div>
@@ -379,6 +511,10 @@ function App() {
                         <h3>{experience.name}</h3>
                         <h4>{experience.subtitle}</h4>
                         <p>{experience.description}</p>
+                      </div>
+                      <div className="winterlight-card-progress">
+                        <span>{worldState.experiences[experience.id].visits > 0 ? `${worldState.experiences[experience.id].visits} visits` : "A fresh path"}</span>
+                        <i><b style={{ width: `${worldState.experiences[experience.id].visits > 0 ? Math.min(100, worldState.experiences[experience.id].visits * 18) : 0}%` }} /></i>
                       </div>
                       <div className="state-card-bottom">
                         <span>{experience.mood}</span>
@@ -662,7 +798,7 @@ function App() {
         {view === "settings" && (
           <div className="state-secondary">
             <div className="state-eyebrow">YOUR SPACE / CONTROL</div>
-            <h1>Your world,<br /><em>your rules.</em></h1>
+            <h1>Your festival,<br /><em>your rules.</em></h1>
             <p className="state-secondary-description">Manage local environment details, optional connections and privacy.</p>
             <div className="settings-list">
               <div className="settings-row">
@@ -692,6 +828,16 @@ function App() {
                 <span className="settings-value">{cameraState === "active" ? "ACTIVE" : "OFF"}</span>
               </div>
               <div className="settings-row">
+                <div className="settings-icon"><Sparkles size={19} /></div>
+                <div><strong>Reduced motion</strong><span>Reduce decorative movement and transitions.</span></div>
+                <button className="winter-settings-toggle" onClick={() => setReducedMotion(value => !value)}>{reducedMotion ? "ON" : "OFF"}</button>
+              </div>
+              <div className="settings-row">
+                <div className="settings-icon"><Waves size={19} /></div>
+                <div><strong>Ambient tone</strong><span>Optional, locally generated low-volume background tone.</span></div>
+                <button className="winter-settings-toggle" onClick={toggleAmbientSound}>{soundEnabled ? "ON" : "OFF"}</button>
+              </div>
+              <div className="settings-row">
                 <div className="settings-icon"><ShieldCheck size={19} /></div>
                 <div>
                   <strong>Data and privacy</strong>
@@ -700,6 +846,50 @@ function App() {
                 <span className="settings-value">LOCAL FIRST</span>
               </div>
             </div>
+          </div>
+        )}
+        {showTutorial && (
+          <div className="winterlight-overlay" role="dialog" aria-modal="true" aria-labelledby="winterlight-tutorial-title">
+            <section className="winterlight-modal">
+              <div className="winterlight-modal-symbol">❄</div>
+              <span className="state-eyebrow">A LITTLE GUIDE TO THE FESTIVAL</span>
+              <h2 id="winterlight-tutorial-title">Welcome to Winterlight.</h2>
+              <p>Four playable worlds, a shared journey and small keepsakes to collect along the way.</p>
+              <ul>
+                <li><strong>Explore:</strong> choose UNWIND, FOCUS, ENERGISE or SLEEP.</li>
+                <li><strong>Collect:</strong> discover hidden details and complete sessions to earn snowflakes.</li>
+                <li><strong>Make it yours:</strong> adjust sound and reduced motion whenever you like.</li>
+                <li><strong>Optional signals:</strong> camera access stays off until you explicitly consent on the SmartSpectra page.</li>
+              </ul>
+              <button className="state-primary-button" onClick={dismissTutorial}>ENTER THE FESTIVAL <Sparkles size={16} /></button>
+              <button className="winterlight-text-button" onClick={dismissTutorial}>Skip guide</button>
+            </section>
+          </div>
+        )}
+
+        {showShortcuts && (
+          <div className="winterlight-overlay" role="dialog" aria-modal="true" aria-labelledby="winterlight-shortcuts-title">
+            <section className="winterlight-modal winterlight-shortcuts">
+              <button className="winterlight-modal-close" onClick={() => setShowShortcuts(false)} aria-label="Close shortcuts">×</button>
+              <span className="state-eyebrow">QUICK CONTROLS</span>
+              <h2 id="winterlight-shortcuts-title">Keyboard shortcuts</h2>
+              <p><kbd>?</kbd> Toggle this guide</p>
+              <p><kbd>Esc</kbd> Close this guide or leave the active world</p>
+              <p>Each world also shows its own movement and interaction controls before play.</p>
+            </section>
+          </div>
+        )}
+
+        {completion && (
+          <div className="winterlight-overlay" role="dialog" aria-modal="true" aria-labelledby="winterlight-complete-title">
+            <section className="winterlight-modal winterlight-completion">
+              <div className="winterlight-modal-symbol">✧</div>
+              <span className="state-eyebrow">A SESSION COMPLETE</span>
+              <h2 id="winterlight-complete-title">A little more light.</h2>
+              <p>You spent {formatWorldDuration(completion.durationSeconds)} in {experiences.find(item => item.id === completion.experienceId)?.name ?? "your world"}.</p>
+              <div className="winterlight-completion-reward">❄ <strong>+1 snowflake</strong><span>Added to your festival collection</span></div>
+              <button className="state-primary-button" onClick={() => setCompletion(null)}>BACK TO THE FESTIVAL <Sparkles size={16} /></button>
+            </section>
           </div>
         )}
       </main>
