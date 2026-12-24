@@ -74,7 +74,7 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, o
     if (!canvas) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#111a2c");
+    scene.background = new THREE.Color("#102a30");
     scene.fog = new THREE.FogExp2("#17243a", 0.009);
 
     const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 260);
@@ -115,7 +115,7 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, o
       const localX = groundPositions.getX(i);
       const localZ = groundPositions.getZ(i);
       const shade = 0.82 + hash(localX * 8, localZ * 8) * 0.22;
-      groundColors.push(0.17 * shade, 0.32 * shade, 0.25 * shade);
+      groundColors.push(0.58 * shade, 0.68 * shade, 0.66 * shade);
     }
 
     groundGeometry.setAttribute("color", new THREE.Float32BufferAttribute(groundColors, 3));
@@ -141,17 +141,17 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, o
     });
 
     const foliageMaterials = [
-      new THREE.MeshStandardMaterial({ color: "#286b61", roughness: 0.82, emissive: "#123d37", emissiveIntensity: 0.28 }),
-      new THREE.MeshStandardMaterial({ color: "#477b69", roughness: 0.84, emissive: "#1c493e", emissiveIntensity: 0.25 }),
-      new THREE.MeshStandardMaterial({ color: "#625078", roughness: 0.8, emissive: "#291b49", emissiveIntensity: 0.38 }),
-      new THREE.MeshStandardMaterial({ color: "#347b78", roughness: 0.8, emissive: "#164c4c", emissiveIntensity: 0.34 })
+      new THREE.MeshStandardMaterial({ color: "#285b45", roughness: 0.82, emissive: "#173b2e", emissiveIntensity: 0.28 }),
+      new THREE.MeshStandardMaterial({ color: "#3b7656", roughness: 0.84, emissive: "#1d4936", emissiveIntensity: 0.25 }),
+      new THREE.MeshStandardMaterial({ color: "#8a3f42", roughness: 0.8, emissive: "#4b202b", emissiveIntensity: 0.38 }),
+      new THREE.MeshStandardMaterial({ color: "#b18a4f", roughness: 0.8, emissive: "#5b4326", emissiveIntensity: 0.34 })
     ];
 
     const flowerMaterials = [
-      new THREE.MeshStandardMaterial({ color: "#68f7d6", emissive: "#27d9b9", emissiveIntensity: 2.1, roughness: 0.3 }),
-      new THREE.MeshStandardMaterial({ color: "#d4a0ff", emissive: "#a34cff", emissiveIntensity: 2.2, roughness: 0.28 }),
-      new THREE.MeshStandardMaterial({ color: "#ffa6dc", emissive: "#ff58c8", emissiveIntensity: 1.8, roughness: 0.3 }),
-      new THREE.MeshStandardMaterial({ color: "#c8f58b", emissive: "#7ecb43", emissiveIntensity: 1.5, roughness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: "#e7d29a", emissive: "#b58c4d", emissiveIntensity: 2.1, roughness: 0.3 }),
+      new THREE.MeshStandardMaterial({ color: "#d77b6e", emissive: "#a94842", emissiveIntensity: 2.2, roughness: 0.28 }),
+      new THREE.MeshStandardMaterial({ color: "#f1e4c5", emissive: "#b5d5c0", emissiveIntensity: 1.8, roughness: 0.3 }),
+      new THREE.MeshStandardMaterial({ color: "#a9d7c1", emissive: "#5f9d7a", emissiveIntensity: 1.5, roughness: 0.35 })
     ];
 
     const mushroomMaterial = new THREE.MeshStandardMaterial({
@@ -671,7 +671,7 @@ export function DreamGarden({ initialDiscoveries, onDiscovery, onExit, signal, o
       <div className="dream-vignette" />
       <header className="dream-header">
         <div className="dream-brand"><span className="dream-brand-mark"><Sparkles size={17} /></span><span>STATE<span className="dream-brand-slash">//</span>PLAY</span></div>
-        <div className="dream-location"><span className="dream-live-dot" /> THE LUMEN WILDS <span>·</span> AN UNKNOWN PLACE</div>
+        <div className="dream-location"><span className="dream-live-dot" /> THE SNOWLIT GROVE <span>·</span> AN UNKNOWN PLACE</div>
         <button className="dream-exit-button" onClick={onExit}><ArrowLeft size={15} /> EXIT GARDEN</button>
         <button className="dream-icon-button" onClick={() => setShowHelp(!showHelp)}><Compass size={15} /> {showHelp ? "CONTROLS ON" : "CONTROLS"}</button>
       </header>

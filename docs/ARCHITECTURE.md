@@ -117,3 +117,16 @@ No additional state-management or database dependency is required until a concre
 - Test before committing.
 - Avoid unnecessary rewrites.
 - Do not claim physiological or psychological capabilities that have not been validated.
+
+
+## Winterlight Festival edition
+
+The seasonal presentation is implemented in the existing renderer and keeps the four playable experiences intact.
+
+- The Discover hub presents a local daily challenge (two minutes of recorded experience time), per-world visit progress, and a festival keepsake tree.
+- Snowflakes are derived from completed local sessions and newly recorded discoveries; the three tree ornaments unlock at one, three, and five keepsakes.
+- Session completion is shown when a world exits through its in-world exit control. Existing `world.ts` persistence remains local to the device.
+- First-run guidance, keyboard help (`?`), reduced-motion preference, and an optional low-volume generated ambient tone are renderer-side features.
+- Reduced motion respects the operating-system preference unless the participant has already saved a local choice.
+- The SmartSpectra badge reflects SDK processing state and the freshness/stability of actual pulse or breathing measurements. It does not infer emotional state, focus, stress, or wellbeing.
+- Camera consent and SmartSpectra data handling are unchanged: camera use remains opt-in, SDK telemetry remains disabled, and physiological measurements are not persisted in the world-history store.

@@ -37,7 +37,7 @@ function createWindow() {
     minWidth: 1100,
     minHeight: 720,
     backgroundColor: "#080b12",
-    title: "STUMBLEMAP",
+    title: "STATE//PLAY — WINTERLIGHT",
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
