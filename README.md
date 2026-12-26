@@ -1,3 +1,4 @@
+
 # STUMBLEMAP
 
 ### Interactive experiences that explore accessibility, adaptive interaction, and real-time physiological signals.
@@ -21,7 +22,7 @@ Each world has its own interface, interaction logic, and visual identity.
 
 The Winterlight experience brings the worlds together in a festive environment.
 
-### Winterlight features
+### Winterlight Features
 
 - A Christmas-themed experience hub.
 - A daily two-minute challenge.
@@ -46,7 +47,7 @@ The integration uses:
 
 The application is designed to use actual SDK-provided signals rather than fabricated sensor values.
 
-### Privacy and responsible use
+### Privacy and Responsible Use
 
 - Camera access requires user consent.
 - SmartSpectra telemetry is disabled in the integration.
@@ -79,37 +80,52 @@ The application is designed to use actual SDK-provided signals rather than fabri
 git clone https://github.com/sreevatsa33/STUMBLEMAP.git
 cd STUMBLEMAP
 npm install
+```
 
+### Development
 
-Development
+```bash
 npm run dev
+```
 
+### Production Build
 
-Production build
+```bash
 npm run build
+```
 
+## Project Structure
 
-Project Structure
 The application is organized around independent interactive experiences and shared integration modules.
 
 Important implementation areas include:
-- DreamGarden.tsx — DreamGarden experience.
-- LanternJourney.tsx — LanternJourney experience.
-- SmartSpectraPanel.tsx — SmartSpectra signal interface.
-- world.ts — shared world-related logic.
-- DreamGarden styles and other experience-specific CSS — visual presentation and interaction styling.
+
+- `DreamGarden.tsx` — DreamGarden experience.
+- `LanternJourney.tsx` — LanternJourney experience.
+- `SmartSpectraPanel.tsx` — SmartSpectra signal interface.
+- `world.ts` — shared world-related logic.
+- Experience-specific CSS — visual presentation and interaction styling.
+
 File locations may evolve as the project develops.
-Design Principles
-1. Accessibility is part of the experience. Interaction should not assume every user has identical needs.
-2. Real signals, not fabricated metrics. Sensor-driven functionality should use actual SDK data.
-3. Consent comes first. Camera-based functionality must be explicitly permitted.
-4. Privacy matters. Telemetry and sensitive information should be minimized.
-5. Interactive experiences should be enjoyable. Accessibility and visual quality should work together.
-Project Status
+
+## Design Principles
+
+1. **Accessibility is part of the experience.** Interaction should not assume every user has identical needs.
+2. **Real signals, not fabricated metrics.** Sensor-driven functionality should use actual SDK data.
+3. **Consent comes first.** Camera-based functionality must be explicitly permitted.
+4. **Privacy matters.** Telemetry and sensitive information should be minimized.
+5. **Interactive experiences should be enjoyable.** Accessibility and visual quality should work together.
+
+## Project Status
+
 STUMBLEMAP is an evolving interactive application. Features and experiences are being developed and refined.
-Contributing
+
+## Contributing
+
 Issues, suggestions, and contributions are welcome.
 
 When contributing, explain the change, include relevant screenshots or recordings for visual changes, and verify that the production build succeeds.
-License
+
+## License
+
 See the repository for licensing information.
